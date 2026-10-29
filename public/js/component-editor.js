@@ -45,13 +45,27 @@
             if (options.nestedContainers && placementId) {
                 element.classList.add('wa-preview-selectable', containerClass ? 'wa-preview-container' : 'wa-preview-region');
                 const label = containerClass ? (depth ? 'Vnorený kontajner' : 'Kontajner') + ' · .' + containerClass : (element.getAttribute('data-wa-layout-label') || type);
-                const caption = document.createElement(options.selectionToken && placementId ? 'button' : 'span');
-                caption.className = 'wa-preview-caption'; caption.textContent = label;
-                if (caption.tagName === 'BUTTON') {
-                    caption.setAttribute('type', 'button');
-                    caption.setAttribute('data-wa-select-node', placementId);
-                    caption.setAttribute('aria-label', 'Vybrať ' + label);
-                    caption.setAttribute('aria-pressed', String(placementId === options.selectedId));
+                const caption = document.createElement('span');
+                caption.className = 'wa-preview-caption';
+                const captionLabel = document.createElement(options.selectionToken ? 'button' : 'span');
+                captionLabel.className = 'wa-preview-caption-label'; captionLabel.textContent = label;
+                if (options.selectionToken) {
+                    captionLabel.setAttribute('type', 'button');
+                    captionLabel.setAttribute('data-wa-select-node', placementId);
+                    captionLabel.setAttribute('aria-label', 'Vybrať ' + label);
+                    captionLabel.setAttribute('aria-pressed', String(placementId === options.selectedId));
+                }
+                caption.append(captionLabel);
+                if (options.selectionToken) {
+                    const tools = document.createElement('span');
+                    tools.className = 'wa-layout-object-tools'; tools.setAttribute('role', 'group'); tools.setAttribute('aria-label', 'Akcie objektu ' + label);
+                    for (const [action, icon, title] of [['edit', '✎', 'Upraviť'], ['move', '↕', 'Presunúť'], ['duplicate', '⧉', 'Duplikovať'], ['remove', '×', 'Odstrániť z layoutu']]) {
+                        const button = document.createElement('button');
+                        button.setAttribute('type', 'button'); button.setAttribute('data-wa-layout-action', action); button.setAttribute('data-wa-select-node', placementId);
+                        button.setAttribute('title', title); button.setAttribute('aria-label', title + ': ' + label); button.textContent = icon;
+                        tools.append(button);
+                    }
+                    caption.append(tools);
                 }
                 if (placementId && placementId === options.selectedId) element.classList.add('wa-preview-selected');
                 element.append(caption);
@@ -68,7 +82,7 @@
             if (!child.classList.contains('wa-preview-selectable')) child.setAttribute('data-wa-label', child.classList.contains('container') ? 'Kontajner · .container' : child.classList.contains('container-fluid') ? 'Kontajner · .container-fluid' : child.tagName.toLowerCase());
         }
         const css = (String(source.css || '') + '\n' + pseudoCss.join('\n')).replaceAll('<', '\\3c ');
-        const guides = options.nestedContainers ? '.wa-preview-region{position:relative;outline:1px dashed #0a969b;outline-offset:-1px}.wa-preview-container{position:relative;min-height:120px;outline:2px dashed #0a969b;outline-offset:-2px;padding:30px 20px 20px!important;margin-top:12px;margin-bottom:12px}.wa-preview-selectable>.wa-preview-caption{position:absolute!important;top:0!important;left:12px!important;transform:translateY(-50%);display:block!important;width:auto!important;max-width:calc(100% - 24px);min-height:0!important;height:auto!important;margin:0!important;border:0!important;border-radius:3px!important;color:#08777c!important;background:#fff!important;padding:2px 7px!important;font:12px system-ui!important;line-height:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}.wa-preview-selectable>button.wa-preview-caption{cursor:pointer}.wa-preview-selectable>.wa-preview-caption:focus-visible{outline:2px solid #08777c;outline-offset:2px}.wa-preview-selectable.wa-preview-selected{outline:2px solid #08777c}.wa-preview-selectable.wa-preview-selected>.wa-preview-caption{background:#08777c!important;color:#fff!important}.wa-preview-root.wa-preview-container{min-height:200px;margin-top:0;margin-bottom:0}.wa-preview-root.wa-preview-selectable>.wa-preview-caption{transform:none}.wa-layout-preview-page{height:100vh;min-height:200px}.wa-preview-container.h-100{min-height:0;margin-top:0;margin-bottom:0}' : '';
+        const guides = options.nestedContainers ? '.wa-preview-region{position:relative;outline:1px dashed #0a969b;outline-offset:-1px}.wa-preview-container{position:relative;min-height:120px;outline:2px dashed #0a969b;outline-offset:-2px;padding:30px 20px 20px!important;margin-top:12px;margin-bottom:12px}.wa-preview-selectable>.wa-preview-caption{position:absolute!important;top:0!important;left:12px!important;transform:translateY(-50%);display:inline-flex!important;align-items:center;gap:5px;width:auto!important;max-width:calc(100% - 24px);min-height:0!important;height:auto!important;margin:0!important;border:0!important;border-radius:3px!important;color:#08777c!important;background:#fff!important;padding:2px 7px!important;font:12px system-ui!important;line-height:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}.wa-preview-caption-label{font:inherit!important;line-height:inherit!important;color:inherit!important;background:transparent!important;border:0!important;padding:0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.wa-layout-object-tools{display:none;align-items:center;gap:2px;flex-shrink:0}.wa-preview-selected>.wa-preview-caption .wa-layout-object-tools{display:inline-flex}.wa-layout-object-tools button{font:15px system-ui!important;line-height:20px!important;width:22px!important;height:22px!important;padding:0!important;border:0!important;border-radius:3px!important;background:transparent!important;color:inherit!important;cursor:pointer}.wa-layout-object-tools button:hover,.wa-layout-object-tools button:focus-visible{background:#ffffff30!important;outline:1px solid currentColor}.wa-layout-object-tools button[data-wa-layout-action=remove]:hover{background:#b82c35!important}.wa-preview-caption-label:focus-visible{outline:1px solid currentColor;outline-offset:-1px}.wa-preview-selectable>.wa-preview-caption:focus-visible{outline:2px solid #08777c;outline-offset:2px}.wa-preview-selectable.wa-preview-selected{outline:2px solid #08777c}.wa-preview-selectable.wa-preview-selected>.wa-preview-caption{background:#08777c!important;color:#fff!important}.wa-preview-root.wa-preview-container{min-height:200px;margin-top:0;margin-bottom:0}.wa-preview-root.wa-preview-selectable>.wa-preview-caption{transform:none}.wa-layout-preview-page{height:100vh;min-height:200px}.wa-preview-container.h-100{min-height:0;margin-top:0;margin-bottom:0}' : '';
         const previewScript = options.componentSelection ? window.waComponentPreviewScript : window.waLayoutPreviewScript;
         const interactive = options.selectionToken && typeof previewScript === 'string';
         const nonce = interactive ? crypto.randomUUID() : '';

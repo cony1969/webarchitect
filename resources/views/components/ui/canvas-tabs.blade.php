@@ -118,6 +118,15 @@
     </div>
 
     <template x-teleport="body"><div><x-ui.modal show="pendingClose !== null" title="'Zavrieť kartu'" submit="finishClose(pendingClose)" submit-label="Zahodiť zmeny a zavrieť" :danger="true" cancel="pendingClose = null" modal-id="canvas-close-modal"><p>Táto karta obsahuje neuložené zmeny. Chcete ich zahodiť?</p></x-ui.modal></div></template>
+    <template x-teleport="body"><div>
+        <x-ui.modal show="!!layouts.current?.move" title="'Presunúť objekt v layoute'" submit="layouts.applyMove(layouts.activeKey)" submit-label="Presunúť" cancel="layouts.current.move = null" busy="!!layouts.current?.saving" modal-id="layout-object-move-modal">
+            <template x-if="layouts.current?.move"><div>
+                <p class="wa-project-message is-error" x-show="layouts.current.move.error" x-text="layouts.current.move.error"></p>
+                <label class="wa-project-field">Cieľová oblasť<select x-model="layouts.current.move.targetId" @change="layouts.current.move.beforeId = ''; layouts.current.move.error = ''"><template x-for="target in layouts.moveTargets(layouts.activeKey)" :key="target.id"><option :value="target.id" x-text="target.label"></option></template></select></label>
+                <label class="wa-project-field mt-3">Pozícia<select x-model="layouts.current.move.beforeId"><option value="">Na koniec oblasti</option><template x-for="position in layouts.movePositions(layouts.activeKey)" :key="position.id"><option :value="position.id" x-text="position.label"></option></template></select></label>
+            </div></template>
+    </x-ui.modal>
+</div></template>
     <template x-teleport="body"><div><x-ui.modal show="!!layouts.current?.reloadOpen" title="'Načítať uložený layout'" submit="layouts.load(layouts.activeKey)" submit-label="Načítať" :danger="true" cancel="layouts.current.reloadOpen = false" modal-id="layout-reload-modal"><p>Neuložené zmeny v tejto karte sa zahodia.</p></x-ui.modal></div></template>
     <!-- 3. INFORMAČNÝ INSPECTOR PANEL -->
     <x-ui.canvas-inspector hovered-element="hoveredElement" />

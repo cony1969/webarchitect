@@ -174,6 +174,8 @@ Aktuálne podporuje:
 - pri obyčajných štrukturálnych uzloch úpravu názvu oblasti a Bootstrap tried;
 - pomocné náhľadové rámy iba pre vložené komponenty, nie pre každý interný `div.container` v ich definícii.
 
+Po označení komponentového objektu v náhľade sa za jeho názvom na rámčeku zobrazí malé ikonové menu s tooltipmi: **Upraviť / Presunúť / Duplikovať / Odstrániť z layoutu**. Upraviť otvára existujúcu definíciu komponentu. Presunúť otvára spoločný modal s cieľovou oblasťou a pozíciou; zakazuje presun do vlastného podstromu a nepovolených obsahových cieľov. Duplikovanie vytvára nové UUID použití vrátane vnorených uzlov, zachováva však odkazy na tie isté definície. Odstránenie odoberá iba dané použitie z rozpracovaného layoutu. Zmeny sa uložia tlačidlom Uložiť zmeny. Samotný výber alebo otvorenie/zrušenie presunu dokument nemení. Menu patrí iba editoru a neukladá sa do dokumentu.
+
 Pomenované layouty sú pripravené pre účet ID 2:
 
 | Názov | Obsah |

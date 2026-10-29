@@ -49,13 +49,13 @@
     <script defer src="{{ asset('assets/libs/ace/mode-json.js') }}"></script>
     <script defer src="{{ asset('assets/libs/ace/theme-tomorrow_night.js') }}"></script>
     <script defer src="{{ asset('js/pseudo-styles.js') }}?v=20261028-pseudo2"></script>
-    <script defer src="{{ asset('js/component-controls.js') }}?v=20261029-elements1"></script>
+    <script defer src="{{ asset('js/component-controls.js') }}?v=20261029-object-menu1"></script>
     <script defer src="{{ asset('js/box-model.js') }}?v=20261028-pseudo2"></script>
     <script defer src="{{ asset('js/alignment-controls.js') }}?v=20261028-pseudo2"></script>
-    <script defer src="{{ asset('js/component-selection.js') }}?v=20261029-elements1"></script>
-    <script defer src="{{ asset('js/component-editor.js') }}?v=20261029-elements1"></script>
-    <script defer src="{{ asset('js/layout-editor.js') }}?v=20261029-elements1"></script>
-    <script defer src="{{ asset('js/page-preview.js') }}?v=20261029-elements1"></script>
+    <script defer src="{{ asset('js/component-selection.js') }}?v=20261029-object-menu1"></script>
+    <script defer src="{{ asset('js/component-editor.js') }}?v=20261029-object-menu1"></script>
+    <script defer src="{{ asset('js/layout-editor.js') }}?v=20261029-object-menu1"></script>
+    <script defer src="{{ asset('js/page-preview.js') }}?v=20261029-object-menu1"></script>
     <!-- Stabilné, oficiálne načítanie AlpineJS a HTMX -->
     <script defer src="{{ asset('js/alpine.min.js') }}"></script>
     <script src="{{ asset('js/htmx.min.js') }}"></script>    

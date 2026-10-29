@@ -146,3 +146,107 @@ test('older combined-layout cards reopen the populated personal layout after its
     assert.deepEqual(loaded,['personal-combined']);
     assert.equal(store.current.id,'personal-combined');
 });
+
+test('object actions edit the exact source and duplicate uses without cloning definitions', async () => {
+    const {store,events} = editor();
+    await store.activate({id:'layout',mode:'layout',layoutNew:true,title:'Layout'});
+    store.addContainer('layout'); const parent = store.selected('layout');
+    store.addContainer('layout', true); const child = store.selected('layout');
+    store.current.baseline = JSON.stringify(store.current.form);
+    const action = (name, id = parent.id) => store.previewAction('layout', {type:'wa-layout-action',token:store.current.previewToken,nodeId:id,action:name});
+    assert.equal(action('edit'), true);
+    assert.equal(events.at(-1).type, 'add-new-tab');
+    assert.equal(events.at(-1).detail.componentId, 'container');
+    assert.equal(store.dirty('layout'), false);
+    assert.equal(action('duplicate'), true);
+    const nodes = store.current.form.document.nodes;
+    assert.equal(nodes.length, 2);
+    assert.notEqual(nodes[0].id, nodes[1].id);
+    assert.notEqual(nodes[0].children[0].id, nodes[1].children[0].id);
+    assert.equal(nodes[1].attributes.component_id, parent.attributes.component_id);
+    assert.equal(nodes[1].children[0].attributes.component_id, child.attributes.component_id);
+    assert.equal(store.current.selectedId, nodes[1].id);
+    assert.equal(store.catalog.components.length, 1);
+    const original = plain(nodes[0]);
+    action('remove', nodes[1].id);
+    assert.equal(nodes.length, 1);
+    assert.deepEqual(plain(nodes[0]), original);
+    assert.equal(store.catalog.components.length, 1);
+});
+test('moves an instance between regions and sibling positions while preserving its subtree and identity', async () => {
+    const {store} = editor();
+    await store.activate({id:'layout',mode:'layout',layoutNew:true,title:'Layout'});
+    store.addContainer('layout'); const first = store.selected('layout');
+    store.addContainer('layout', true); const child = store.selected('layout');
+    store.addText('layout');
+    const childBefore = plain(child);
+    store.addContainer('layout'); const second = store.selected('layout');
+    store.select('layout', child.id); store.beginMove('layout');
+    store.current.move.targetId = second.id;
+    store.current.move.beforeId = '';
+    store.applyMove('layout');
+    assert.equal(store.find(store.current, first.id).children.length, 0);
+    assert.deepEqual(plain(store.find(store.current, second.id).children[0]), childBefore);
+    assert.equal(store.current.selectedId, child.id);
+    store.beginMove('layout'); store.current.move.targetId = ''; store.current.move.beforeId = first.id; store.applyMove('layout');
+    assert.deepEqual(plain(store.current.form.document.nodes.map(node => node.id)), [child.id, first.id, second.id]);
+    assert.deepEqual(plain(store.current.form.document.nodes[0]), childBefore);
+    assert.equal(store.current.move, null);
+});
+test('rejects descendant destinations stale positions foreign actions and edits during saving', async () => {
+    const {store} = editor();
+    await store.activate({id:'layout',mode:'layout',layoutNew:true,title:'Layout'});
+    store.addContainer('layout'); const parent = store.selected('layout');
+    store.addContainer('layout', true); const child = store.selected('layout');
+    store.select('layout', parent.id); store.beginMove('layout');
+    const before = JSON.stringify(store.current.form);
+    assert.equal(store.moveTargets('layout').some(target => [parent.id, child.id].includes(target.id)), false);
+    store.current.move.targetId = child.id; store.applyMove('layout');
+    assert.equal(JSON.stringify(store.current.form), before);
+    assert.ok(store.current.move.error);
+    store.current.move.targetId = ''; store.current.move.beforeId = 'missing'; store.applyMove('layout');
+    assert.equal(JSON.stringify(store.current.form), before);
+    const message = {type:'wa-layout-action',token:store.current.previewToken,nodeId:parent.id,action:'remove'};
+    assert.equal(store.previewAction('layout', {...message,token:'foreign'}), false);
+    assert.equal(store.previewAction('layout', {...message,action:'unknown'}), false);
+    store.current.saving = true;
+    assert.equal(store.previewAction('layout', message), false);
+    store.applyMove('layout'); store.duplicate('layout');
+    assert.equal(JSON.stringify(store.current.form), before);
+});
+test('routes sandbox object actions only from the matching preview window', async () => {
+    const {store,factories,listeners} = editor();
+    await store.activate({id:'layout',mode:'layout',layoutNew:true,title:'Layout'});
+    store.addContainer('layout'); const id = store.current.selectedId;
+    const frame = {}, form = factories.waLayoutForm('layout', {});
+    Object.assign(form, {$store:{layoutEditor:store}, $refs:{preview:{contentWindow:frame}}, $watch(){}});
+    form.init();
+    const data = {type:'wa-layout-action',token:store.current.previewToken,nodeId:id,action:'duplicate'};
+    listeners.get('message')({source:{},origin:'null',data});
+    assert.equal(store.current.form.document.nodes.length, 1);
+    listeners.get('message')({source:frame,origin:'https://foreign.example',data});
+    assert.equal(store.current.form.document.nodes.length, 1);
+    listeners.get('message')({source:frame,origin:'null',data});
+    assert.equal(store.current.form.document.nodes.length, 2);
+});
+
+test('preview menu sits next to the object name with labeled buttons and only trusted preview code', () => {
+    const escape = value => String(value).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    class Element {
+        constructor(tag) {this.tag=tag;this.tagName=tag.toUpperCase();this.attributes={};this.nodes=[];this.textContent='';this.className='';this.classList={add:(...classes)=>{this.className += ' ' + classes.join(' ');},contains:name=>this.className.split(/\s+/).includes(name)};}
+        setAttribute(name,value){if(name==='class')this.className=String(value);else this.attributes[name]=String(value);}
+        getAttribute(name){return name==='class'?this.className:this.attributes[name]??null;}
+        append(node){this.nodes.push(node);}
+        get children(){return this.nodes.filter(node=>node instanceof Element);}
+        get outerHTML(){const attributes={...this.attributes,...(this.className?{class:this.className.trim()}: {})};return '<'+this.tag+Object.entries(attributes).map(([key,value])=>' '+key+'="'+escape(value)+'"').join('')+'>'+escape(this.textContent)+this.nodes.map(node=>node.outerHTML).join('')+'</'+this.tag+'>';}
+    }
+    const context={crypto:{randomUUID},location:{origin:'https://test.example'},document:{addEventListener(){},createElement:tag=>new Element(tag),createTextNode:value=>({outerHTML:escape(value)})},window:{waPseudoStyles:{rules:()=>[]},waLayoutPreviewScript:'trustedBridge();'}};
+    vm.runInNewContext(readFileSync(new URL('../../public/js/component-editor.js',import.meta.url),'utf8'),context);
+    const html=context.window.waComponentPreview({objects:{type:'div',class:'container','data-wa-layout-node':'instance'},js:'runUserJavascript();'}, {nestedContainers:true,selectionToken:'channel',selectedId:'instance'});
+    assert.match(html, /<span class="wa-preview-caption"><button[^>]*class="wa-preview-caption-label"/);
+    for(const action of ['edit','move','duplicate','remove']) assert.match(html,new RegExp('data-wa-layout-action="'+action+'"[^>]*title="[^"]+"[^>]*aria-label='));
+    assert.match(html,/wa-preview-selected/);
+    assert.match(html,/role="group"/);
+    assert.match(html,/<script nonce="[^"]+">trustedBridge\(\);<\/script>/);
+    assert.equal(html.includes('runUserJavascript'),false);
+});
