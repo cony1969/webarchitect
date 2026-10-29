@@ -1,6 +1,6 @@
 # Web Architect — pokračovanie na inom zariadení
 
-Aktualizované: **29. 10. 2026**. Stav po vytvorení pomenovaných layoutov.
+Aktualizované: **29. 10. 2026**. Stav po oprave odsadenia náhľadu a prepojení základných komponentov s projektovými nastaveniami.
 Tento dokument je odovzdanie kontextu pre ďalšie zariadenie alebo agenta.
 Pri pokračovaní overiť aktuálny Git a databázu; údaje nižšie sú stavom k uvedenému dátumu.
 
@@ -140,13 +140,21 @@ Pri viacerých koreňových prvkoch možno vybrať upravovaný koreň. Plnohodno
 Plná šírka je prepínacie tlačidlo, nie checkbox: zapne šírku rodiča a ďalší klik obnoví pôvodné triedy.
 Rozlišovať `.container-fluid`, šírku prvku `w-100` a Bootstrap stĺpce `col-…` vo vnútri `.row`.
 
-### Projektové verzie komponentov — hotové
+### Základné komponenty a projektové nastavenia — aktualizované 29. 10. 2026
 
-**Vložiť do projektu** umožňuje vybrať zdroj z knižnice alebo z už existujúceho vlastného projektu, cieľový projekt a stránku.
-Prvé použitie vytvorí vlastnú definíciu cieľového projektu; ďalšie použitia rovnakého zdroja zachovajú túto upravenú verziu.
-Kópia z iného projektu je nezávislá vrátane vnorených závislostí.
-Úprava jedného projektu tak nemení ostatné weby ani pôvodný Bootstrap komponent.
-Stránky odkazujú na projektové definície pomocou `cms-component`.
+Používateľ výslovne zmenil pôvodný model úplných projektových kópií:
+
+- Základný komponent má jeden záznam; knižnica aj layout odkazujú na rovnaké UUID.
+- Accordion Komponenty zobrazuje komponenty podľa záložky/kategórie, bez duplicitných položiek tej istej definície. Ceruzka otvára existujúci editor podľa UUID. Zástupné položky si zachovávajú importný postup.
+- Vloženie do projektu vytvorí iba záznam nastavení `cms_components.kind=component_settings`, s `settings.base_component_id`. V dokumente je prázdna základná štruktúra a `component_overrides`, nie kópia definície. Používa sa najviac jeden existujúci záznam nastavení daného základu na projekt.
+- Renderer a editor skladajú aktuálny základ s projektovými rozdielmi. Úpravy základu sa prejavia v projektoch; vlastné nastavenia majú prednosť. Vnorené odkazy používajú základné UUID, ktoré renderer vyhodnotí cez nastavenia príslušného projektu.
+- Vloženie z iného projektu prenesie jeho aktuálne nastavenia voči rovnakému základu. Neskoršie úpravy zdrojového projektu cieľ nemenia. Existujúce cieľové nastavenia sa neprepisujú.
+- Editor zachováva identity uzlov pri uložení legacy JSON; nezmenené presunuté podstromy páruje pred zmenenými. Odstránenie upraveného základného uzla vyvolá konflikt štruktúry a zachová uložené nastavenia. Lokálna zmena poradia/obsahu zoznamu je vlastné štrukturálne nastavenie.
+- Uloženie projektových nastavení z editora kontroluje revíziu nastavení aj `base_revision`, aby rozpracovaný starší obsah neprepísal novší základ. Otvorené náhľady layoutov sa po uložení komponentu prepočítajú bez zahodenia rozpracovaného layoutu.
+- Pri kontrole živých dát účet ID 2 nemal žiadne projektové komponenty, takže nebolo potrebné konvertovať staré úplné projektové kópie. Staré samostatné dokumenty iných účtov sa automaticky nemenia.
+
+Súkromná záloha tabuliek komponentov a katalógu pred touto etapou: `/home/cony/.local/state/wa-component-inheritance-20261029/components-before.json`.
+Nová logika je v `app/Services/Cms/ComponentInheritance.php` a accessore/mutatore `App\Models\Cms\Component`. Overenie: celá izolovaná PHP sada 109 testov, 55 JavaScript testov; po úprave vnorených väzieb znovu prešlo 48 súvisiacich PHP testov. Živý katalóg bol overený čítaním cez služby aplikácie. Safari nebol na tomto zariadení pripojený.
 
 ### Layout editor — posledná dokončená etapa
 
@@ -256,7 +264,7 @@ Cesty v tejto časti sú relatívne ku koreňu serverového repozitára.
 | Layout editor | `app/Services/Cms/LayoutEditor.php`, `public/js/layout-editor.js`, `resources/views/components/ui/layout-editor/` |
 | Predlohy layoutov | `app/Services/Cms/StarterLayouts.php`, `app/Console/Commands/InstallStarterLayouts.php` |
 | Bootstrap definície | `app/Services/Cms/BootstrapComponents.php`, `config/ui/components/bootstrap/` |
-| Projektové kópie a skladanie | `app/Services/Cms/ProjectComponents.php`, `PageComposition.php`, `public/js/page-preview.js` |
+| Projektové nastavenia a skladanie | `app/Services/Cms/ProjectComponents.php`, `PageComposition.php`, `public/js/page-preview.js` |
 | Dokumenty a história | `app/Services/Cms/DocumentData.php`, `DocumentStore.php`, `app/Models/Cms/` |
 | Strom a layout knižnica | `app/Services/Cms/ProjectTree.php`, `SectionLibrary.php` |
 | Farby domény | `app/Services/Cms/BootstrapPalette.php`, `DomainSettings.php` |
@@ -349,7 +357,7 @@ Sú to historické body obnovy, nie automaticky najnovšia záloha; neobnovovať
 - Záložky vlastností pamätať v serverovej session podľa účtu a typu panela.
 - Hlavičky tabuliek `nowrap`, horizontálne rolovanie pri nedostatku miesta; číselné stĺpce aj hlavičky zarovnávať vpravo, boolean ikony centrovať, vyhľadávanie napravo.
 - Zachovať rozhranie, stredné karty, používateľské výbery a uložené nastavenia. Nezavádzať Vue.
-- Komponenty jednotlivých projektov musia zostať nezávislé; pri kopírovaní neprepísať už upravený cieľ.
+- Projekty zdieľajú aktuálny základ komponentu, ale ich vlastné nastavenia zostávajú nezávislé; pri vkladaní neprepísať už upravený cieľ.
 - Náhľad nesmie vykonávať používateľské/zdrojové PHP alebo JS ani odosielať formuláre. Layout má iba vlastný kontrolovaný most na výber prvku cez `postMessage` s overením zdroja/tokena.
 - Spoločné predlohy a cudzie účty nemeniť priamou úpravou používateľského dokumentu. Zachovať revízne kontroly a transakcie.
 - Nenahrádzať soft delete trvalým mazaním. Nespúšťať `migrate:fresh` ani reset produkčnej databázy.

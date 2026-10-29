@@ -8,7 +8,7 @@
                 <label class="wa-project-field mt-3">Umiestnenie<input type="text" x-model="draft.form.target_path" readonly></label>
                 <label class="wa-project-field mt-3">Kategória<input type="text" x-model="draft.form.category" readonly></label>
             </fieldset>
-            <p class="wa-project-note" x-show="draft.projectId">Vlastná verzia projektu: <strong x-text="draft.projectName"></strong></p>
+            <p class="wa-project-note" x-show="draft.projectId">Nastavenia komponentu v projekte: <strong x-text="draft.projectName"></strong></p>
             <div class="wa-component-summary mt-4"><div><span>Verzia</span><strong x-text="draft.revision"></strong></div><div><span>Uloženie</span><strong x-text="store.dirty(key) ? 'Neuložené zmeny' : 'Uložené'"></strong></div></div>
             <p class="wa-project-muted mt-3">Bootstrap triedy a CSS upravíte v ďalších záložkách. Štruktúru komponentu môžete upraviť cez JSON v strednej karte.</p>
             <button type="button" class="btn wa-project-secondary" @click="store.changeView(key, 'json')" :disabled="!draft.loaded">Otvoriť JSON v Ace</button>

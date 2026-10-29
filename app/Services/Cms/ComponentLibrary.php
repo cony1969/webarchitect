@@ -24,14 +24,17 @@ class ComponentLibrary
             }
         }
         $tree = [];
+        $seen = [];
         foreach ($merged as $entry) {
             $component = $overrides[$entry->component?->source_key] ?? $entry->component;
-            if (! $component || $component->trashed()) {
+            if (! $component || $component->trashed() || isset($seen[$component->id])) {
                 continue;
             }
+            $seen[$component->id] = true;
             $group = $tree[$entry->tab][$entry->category] ?? ['category' => $entry->category, 'items' => []];
             $item = $entry->source_payload;
             $item['name'] = $component->name;
+            if (! ($component->settings['placeholder'] ?? false)) $item['path'] = 'cms/'.$component->id.'.json';
             if ($forEditor) {
                 $item['placeholder'] = (bool) ($component->settings['placeholder'] ?? false);
             }
@@ -39,9 +42,13 @@ class ComponentLibrary
             $tree[$entry->tab][$entry->category] = $group;
         }
         $listed = $entries->pluck('component_id')->all();
-        foreach (Component::where('user_id', $user->id)->whereNotIn('id', $listed)->whereNull('project_id')->whereNull('source_key')->orderBy('created_at')->get() as $component) {
-            $tree['other']['Importované'] ??= ['category' => 'Importované', 'items' => []];
-            $tree['other']['Importované']['items'][] = ['id' => 'component-'.$component->id, 'name' => $component->name, 'path' => 'cms/'.$component->id.'.json'];
+        foreach (Component::where('user_id', $user->id)->whereNotIn('id', $listed)->whereNull('project_id')->orderBy('created_at')->get() as $component) {
+            if (isset($seen[$component->id])) continue;
+            $definition = collect(BootstrapComponents::DEFINITIONS)->first(fn ($d) => $d['file'] === $component->source_key);
+            $tab = $component->settings['tab'] ?? ($definition ? 'bootstrap' : 'other');
+            $category = $component->settings['category'] ?? $definition['category'] ?? 'Importované';
+            $tree[$tab][$category] ??= ['category' => $category, 'items' => []];
+            $tree[$tab][$category]['items'][] = ['id' => 'component-'.$component->id, 'name' => $component->name, 'path' => 'cms/'.$component->id.'.json', 'placeholder' => (bool) ($component->settings['placeholder'] ?? false)];
         }
         foreach ($tree as &$groups) {
             $groups = array_values($groups);
@@ -71,8 +78,10 @@ class ComponentLibrary
         $path = $component->source_key ?: 'cms/'.$component->id.'.json';
 
         return [
+            'base_revision' => app(ComponentInheritance::class)->base($component)?->revision,
+            'base_component_id' => $component->settings['base_component_id'] ?? null,
             'id' => $component->id, 'revision' => $component->revision, 'name' => $component->name,
-            'slug' => $component->slug, 'item_path' => $path, 'target_path' => $component->project_id ? 'projects/'.$component->project->slug : trim(dirname($path), '/.'),
+            'slug' => $component->slug, 'item_path' => 'cms/'.$component->id.'.json', 'target_path' => $component->project_id ? 'projects/'.$component->project->slug : trim(dirname($path), '/.'),
             'tab' => $component->settings['tab'] ?? $entry?->tab ?? 'other',
             'category' => $entry?->category ?? $component->settings['category'] ?? 'Importované',
             'project_id' => $component->project_id, 'project_name' => $component->project?->name,
@@ -101,12 +110,17 @@ class ComponentLibrary
             if (! $component->project_id) {
                 $component->source_key ??= $path;
             }
+            $base = app(ComponentInheritance::class)->base($component);
+            if ($base) abort_unless(($data['base_revision'] ?? null) === $base->revision, 409, 'Základný komponent sa medzitým zmenil. Načítajte aktuálnu verziu pred uložením nastavení.');
             $tab = $data['tab'] ?? 'other';
             $category = $data['category'] ?? 'Importované';
             $document = DocumentData::fromLegacy($objects);
+            if ($component->exists) {
+                $document = app(ComponentInheritance::class)->identities($document, $component->document);
+            }
             $document['css'] = $data['document_css'] ?? '';
             $document['js'] = $data['document_js'] ?? '';
-            $component->fill(['name' => $data['name'], 'slug' => Str::slug($data['slug']), 'document' => DocumentData::validate($document), 'source_payload' => array_replace($component->source_payload ?? [], $data['source_payload'] ?? []), 'settings' => array_replace($component->settings ?? [], ['tab' => $tab, 'placeholder' => false])]);
+            $component->fill(['name' => $data['name'], 'slug' => Str::slug($data['slug']), 'document' => DocumentData::validate($document), 'source_payload' => $component->project_id ? [] : array_replace($component->source_payload ?? [], $data['source_payload'] ?? []), 'settings' => array_replace($component->settings ?? [], ['tab' => $tab, 'category' => $category, 'placeholder' => false])]);
             $this->store->save($component, $user->id);
             if ($component->project_id) {
                 return $component;

@@ -14,6 +14,11 @@ class PageComposition
     {
         abort_unless(Str::isUuid($id), 422, 'Neplatný odkaz na komponent.');
 
+        if ($projectId) {
+            $local = Component::where('user_id', $user->id)->where('project_id', $projectId)->where('settings->base_component_id', $id)->first();
+            if ($local) return $local;
+        }
+
         return Component::where(fn ($q) => $q->where('user_id', $user->id)->orWhereNull('user_id'))
             ->where(fn ($q) => $q->whereNull('project_id')->orWhere('project_id', $projectId))->findOrFail($id);
     }
@@ -51,7 +56,7 @@ class PageComposition
                     }
                     $component = $this->component($user, $id, $projectId);
                     abort_if($component->settings['placeholder'] ?? false, 422, 'Komponent zatiaľ nemá definíciu.');
-                    $used[$id] = ['id' => $id, 'name' => $component->name, 'revision' => $component->revision, 'project_id' => $component->project_id];
+                    $used[$component->id] = ['id' => $component->id, 'name' => $component->name, 'revision' => $component->revision, 'project_id' => $component->project_id];
 
                     $template = $component->document;
                     $target = $node['attributes']['content_target'] ?? null;

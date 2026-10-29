@@ -35,6 +35,7 @@ class ComponentImportController extends Controller
     {
         $data = $request->validate([
             'user_id' => ['prohibited'], 'name' => ['required', 'string', 'max:120'], 'slug' => ['required', 'string', 'max:160'],
+            'base_revision' => ['nullable', 'integer', 'min:1'],
             'component_id' => ['nullable', 'uuid'], 'revision' => ['nullable', 'integer', 'min:1'],
             'html' => ['nullable', 'string', 'max:1000000'], 'json_content' => ['nullable', 'string', 'max:2000000'],
             'tab' => ['nullable', 'string', 'max:80'], 'category' => ['nullable', 'string', 'max:120'], 'target_path' => ['nullable', 'string', 'max:300'],

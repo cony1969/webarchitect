@@ -30,6 +30,9 @@ class ProjectComponents
         if ($existing) {
             return $existing;
         }
+        $base = app(ComponentInheritance::class)->base($source) ?? $source;
+        $existing = Component::where('user_id', $user->id)->where('project_id', $project->id)->where('settings->base_component_id', $base->id)->first();
+        if ($existing) return $existing;
         $document = $source->document;
         $map = function ($node) use (&$map, $source, $project, $user, $stack) {
             if (++$this->nodes > 5000) {
@@ -38,10 +41,11 @@ class ProjectComponents
             if (is_string($node)) {
                 return $node;
             }
-            $node['id'] = (string) Str::uuid();
+            // Preserve base node identities so only project differences need storing.
             if ($node['type'] === 'cms-component') {
                 $child = $this->composition->component($user, $node['attributes']['component_id'] ?? '', $source->project_id);
-                $node['attributes']['component_id'] = $this->useIn($user, $child, $project, [...$stack, $source->id])->id;
+                $localChild = $this->useIn($user, $child, $project, [...$stack, $source->id]);
+                $node['attributes']['component_id'] = $localChild->settings['base_component_id'] ?? $localChild->id;
             }
             $node['children'] = array_map($map, $node['children']);
 
@@ -56,10 +60,11 @@ class ProjectComponents
         $metadata = $this->library->editorData($source);
         $component = new Component([
             'user_id' => $user->id, 'owner_key' => 'user:'.$user->id, 'project_id' => $project->id, 'scope_key' => $project->id,
-            'kind' => 'component', 'name' => $source->name, 'slug' => $slug,
-            'document' => DocumentData::validate($document), 'source_payload' => $source->source_payload,
-            'settings' => array_replace($source->settings ?? [], ['placeholder' => false, 'category' => $metadata['category'], 'origin_component_id' => $source->id, 'origin_revision' => $source->revision, 'origin_project_name' => $source->project?->name]),
+            'kind' => 'component_settings', 'name' => $source->name, 'slug' => $slug,
+            'source_payload' => [],
+            'settings' => array_replace($source->settings ?? [], ['base_component_id' => $base->id, 'placeholder' => false, 'category' => $metadata['category'], 'origin_component_id' => $source->id, 'origin_revision' => $source->revision, 'origin_project_name' => $source->project?->name]),
         ]);
+        $component->document = DocumentData::validate($document);
         $this->store->save($component, $user->id);
 
         return $component;

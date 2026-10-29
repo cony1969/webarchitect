@@ -9,11 +9,11 @@
     <div x-show="draft.loading" class="wa-project-message" role="status">Načítavam komponent…</div>
     <div x-show="draft.notice" class="wa-project-message is-success" role="status" x-text="draft.notice"></div>
     <div x-show="draft.error" class="wa-project-message is-error" role="alert"><p x-text="draft.error"></p><template x-for="(messages, field) in draft.errors" :key="field"><p x-text="messages.join(' ')"></p></template><button type="button" class="btn wa-project-secondary" @click="store.load(key, true)" :disabled="draft.loading || draft.saving">Načítať uloženú verziu</button></div>
-    <div x-show="draft.shared" class="wa-project-message">Toto je spoločná predloha. Vložte ju do projektu a upravujte jeho vlastnú verziu.</div>
+    <div x-show="draft.shared" class="wa-project-message">Toto je spoločná predloha. Vložte ju do projektu a upravujte jeho vlastné nastavenia.</div>
     <template x-if="draft.placement">
         <section class="wa-project-card wa-component-copy" aria-label="Vložiť do projektu" x-data="waComponentPlacement(key)">
             <h2>Vložiť do projektu</h2>
-            <p class="wa-project-muted">Projekt dostane vlastnú verziu zdroja. Ak ju už má, použije sa jeho upravená verzia. Na stránku sa pridá jej ďalšie použitie.</p>
+            <p class="wa-project-muted">Projekt si uloží vlastné nastavenia spoločného komponentu. Zmeny základu sa preberajú, vlastné nastavenia zostávajú zachované. Pri ďalšom vložení sa použijú existujúce nastavenia projektu.</p>
             <p x-show="draft.placement.loading" role="status">Načítavam projekty a komponenty…</p>
             <fieldset class="wa-project-fields" :disabled="draft.placement.loading || draft.placement.saving">
                 <label class="wa-project-field">Zdroj komponentu<select x-ref="sourceId" x-model="draft.placement.sourceId"><template x-for="source in draft.placement.sources" :key="source.id"><option :value="source.id" x-text="source.project_name + ' / ' + source.name"></option></template></select></label>

@@ -80,6 +80,15 @@ class DocumentStore
             abort_unless((int) $document->user_id === (int) $user->id, 403, 'Spoločnú predlohu najprv uložte ako vlastnú kópiu.');
             abort_unless($document->revision === (int) $data['revision'], 409, 'Dokument medzitým zmenil iný editor. Načítajte aktuálnu verziu.');
             $attributes = $this->attributes($kind, $user, array_merge($document->toArray(), $data));
+            if ($document instanceof Component && isset($document->settings['base_component_id'])) {
+                if (isset($data['base_revision'])) {
+                    $base = app(ComponentInheritance::class)->base($document);
+                    abort_unless($base->revision === (int) $data['base_revision'], 409, 'Základný komponent sa medzitým zmenil. Načítajte aktuálnu verziu.');
+                }
+                // An existing settings record cannot be redirected to a different definition.
+                $attributes['settings']['base_component_id'] = $document->settings['base_component_id'];
+                abort_unless($attributes['project_id'] === $document->project_id, 422, 'Projektové nastavenia nemožno presunúť do iného projektu.');
+            }
             $this->uniqueSlug($document::class, $user, $attributes, $document->id);
             $saved = $this->save($document->fill($attributes), $user->id);
             $this->bumpCollection($kind, $user, $saved);

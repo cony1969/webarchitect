@@ -100,7 +100,7 @@
             },
             apply(key, data) {
                 const draft = this.ensure(key);
-                Object.assign(draft, { id: data.id, path: data.item_path, revision: data.revision, shared: data.shared, projectId: data.project_id || null, projectName: data.project_name || '', loaded: true, error: '', errors: {}, code: data.content, codeError: '' });
+                Object.assign(draft, { id: data.id, path: data.item_path, revision: data.revision, baseRevision: data.base_revision, baseComponentId: data.base_component_id, shared: data.shared, projectId: data.project_id || null, projectName: data.project_name || '', loaded: true, error: '', errors: {}, code: data.content, codeError: '' });
                 draft.form = { name: data.name, slug: data.slug, target_path: data.target_path, tab: data.tab, category: data.category };
                 this.updateDocument(key, false);
                 draft.baseline = this.snapshot(draft);
@@ -233,13 +233,20 @@
                 if (draft.codeError) { draft.view = 'json'; return; }
                 draft.saving = true; draft.error = ''; draft.errors = {}; draft.notice = '';
                 try {
-                    const result = await this.request('/ui/components/editor', { ...draft.form, component_id: draft.id, revision: draft.revision, as_new: false, name: draft.form.name, slug: draft.form.slug, json_content: draft.code, ...(draft.controls.editable && draft.controls.stylesTouched ? { style_root: Number(draft.controls.rootIndex), style_rows: draft.controls.styleRows.map(row => ({ name: row.name, value: row.value, pseudos: row.pseudos || [] })) } : {}) });
+                    const result = await this.request('/ui/components/editor', { ...draft.form, component_id: draft.id, revision: draft.revision, base_revision: draft.baseRevision, as_new: false, name: draft.form.name, slug: draft.form.slug, json_content: draft.code, ...(draft.controls.editable && draft.controls.stylesTouched ? { style_root: Number(draft.controls.rootIndex), style_rows: draft.controls.styleRows.map(row => ({ name: row.name, value: row.value, pseudos: row.pseudos || [] })) } : {}) });
                     this.apply(key, result.data);
                     draft.notice = 'Zmeny sú uložené.';
                     emit('component-document-saved', { key, document: result.data, asNew: false });
                     emit('component-catalog-updated', { catalog: result.catalog });
                 } catch (error) { draft.error = error.message; draft.errors = error.fields || {}; } finally { draft.saving = false; }
             },
+        });
+        window.addEventListener('component-document-saved', event => {
+            const store = Alpine.store('componentEditor');
+            for (const [key, draft] of Object.entries(store.drafts)) {
+                if (key !== event.detail.key && (draft.baseComponentId === event.detail.document.id || draft.id === event.detail.document.id)
+                    && draft.loaded && !draft.loading && !draft.saving && !store.dirty(key)) store.load(key);
+            }
         });
         window.addEventListener('beforeunload', event => {
             const store = Alpine.store('componentEditor');

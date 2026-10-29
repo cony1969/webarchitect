@@ -32,6 +32,10 @@ class DocumentController extends Controller
 
     public function update(Request $request, string $kind, string $id)
     {
+        if ($kind === 'components') {
+            $component = $this->store->query($kind, $request->user())->findOrFail($id);
+            if (isset($component->settings['base_component_id'])) $request->validate(['base_revision' => ['required', 'integer', 'min:1']]);
+        }
         return $this->saved($request, $kind, $this->store->update($kind, $request->user(), $id, $this->validated($request, $kind, true)));
     }
 
@@ -59,6 +63,7 @@ class DocumentController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:160'], 'slug' => [$kind === 'projects' ? 'sometimes' : 'required', 'string', 'max:180', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'document' => ['sometimes', 'array'], 'settings' => ['sometimes', 'array', 'max:100'],
+            'base_revision' => ['sometimes', 'integer', 'min:1'],
             'revision' => [$updating ? 'required' : 'sometimes', 'integer', 'min:1'],
             'status' => ['sometimes', Rule::in(['draft', 'archived'])],
             'project_id' => ['sometimes', 'nullable', 'uuid'], 'domain_id' => ['sometimes', 'nullable', 'uuid'],

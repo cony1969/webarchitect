@@ -191,6 +191,15 @@
             destroy() { window.removeEventListener('message', this.messageHandler); },
         }));
         Alpine.data('waLayoutProperties', () => ({ get store() { return this.$store.layoutEditor; }, get draft() { return this.store.current; }, get node() { return this.store.selected(this.store.activeKey); } }));
-        window.addEventListener('component-document-saved', () => Alpine.store('layoutEditor').loadCatalog());
+        window.addEventListener('component-document-saved', () => {
+            const store = Alpine.store('layoutEditor');
+            store.loadCatalog();
+            for (const [key, state] of Object.entries(store.drafts)) {
+                if (state.loaded && !state.loading && !state.saving) {
+                    clearTimeout(state.timer);
+                    store.preview(key, ++state.sequence);
+                }
+            }
+        });
     });
 })();

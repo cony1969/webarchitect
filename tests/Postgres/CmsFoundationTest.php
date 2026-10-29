@@ -32,6 +32,9 @@ beforeEach(function () {
     }
     File::put($this->fixture.'/components/other/title.json', json_encode(['name' => 'Title', 'slug' => 'title', 'tab' => 'other', 'objects' => ['type' => 'h1', 'class' => 'headline', 'content' => 'Hello'], 'css' => 'h1 {color:teal}', 'js' => '/* existing */']));
     $this->manifest = app(LegacyImport::class)->run($this->fixture);
+    $this->visibleCatalog = $this->catalog;
+    $id = Component::where('source_key', 'other/title.json')->sole()->id;
+    $this->visibleCatalog['other'] = [['category' => 'Menu', 'items' => [['id' => 'title', 'name' => 'Title', 'path' => 'cms/'.$id.'.json']]]];
 });
 
 afterEach(function () {
@@ -43,7 +46,7 @@ afterEach(function () {
 it('imports once, preserves identifiers, catalog entries and source files', function () {
     expect($this->manifest)->toMatchArray(['projects' => 2, 'domains' => 2, 'pages' => 2, 'catalog_entries' => 3, 'components' => 2, 'component_definitions' => 1, 'layout_templates' => 1]);
     expect(app(ProjectTree::class)->read($this->alice))->toBe($this->trees['user_1']);
-    expect(app(ComponentLibrary::class)->catalog($this->alice))->toEqual($this->catalog);
+    expect(app(ComponentLibrary::class)->catalog($this->alice))->toEqual($this->visibleCatalog);
     expect(app(LegacyImport::class)->run($this->fixture)['already_imported'])->toBeTrue();
     expect(Component::count())->toBe(2)->and(ComponentEntry::count())->toBe(3);
     foreach ($this->manifest['source_hashes'] as $path => $hash) {
@@ -92,7 +95,7 @@ it('keeps shared templates immutable and makes private component overrides', fun
     $this->postJson('/ui/components/import-html', $payload)->assertConflict();
     expect($original->fresh()->name)->toBe('Title');
     expect(app(ComponentLibrary::class)->find($this->bob, 'other/title.json')->id)->toBe($original->id);
-    expect(app(ComponentLibrary::class)->catalog($this->bob))->toEqual($this->catalog);
+    expect(app(ComponentLibrary::class)->catalog($this->bob))->toEqual($this->visibleCatalog);
 });
 
 it('checks tree revisions and never changes another user tree', function () {

@@ -34,7 +34,7 @@ it('keeps edited project versions independent and reuses them on another page', 
     $local = Component::where('project_id', $this->project->id)->sole();
     $source = app(ComponentLibrary::class)->legacy($local);
     $source['objects']['class'] = 'container-fluid';
-    $this->postJson('/ui/components/editor', ['component_id' => $local->id, 'revision' => 1, 'as_new' => false, 'name' => 'Široký kontajner', 'slug' => $local->slug, 'tab' => 'bootstrap', 'category' => 'Základné rozloženie', 'target_path' => 'cms', 'json_content' => json_encode($source)])->assertOk();
+    $this->postJson('/ui/components/editor', ['component_id' => $local->id, 'revision' => 1, 'base_revision' => 1, 'as_new' => false, 'name' => 'Široký kontajner', 'slug' => $local->slug, 'tab' => 'bootstrap', 'category' => 'Základné rozloženie', 'target_path' => 'cms', 'json_content' => json_encode($source)])->assertOk();
     $second = $this->store->create('pages', $this->user, ['name' => 'Kontakt', 'slug' => 'kontakt', 'project_id' => $this->project->id]);
     $this->postJson('/api/cms/component-placement', array_replace($this->payload, ['page_id' => $second->id, 'placement_id' => (string) Str::uuid()]))->assertOk()->assertJsonPath('data.preview.objects.class', 'container-fluid');
     $this->getJson('/api/cms/page-composition/'.$this->page->id)->assertOk()->assertJsonPath('data.preview.objects.class', 'container-fluid');
@@ -90,14 +90,17 @@ it('rejects inaccessible references and cycles without committing copied definit
     expect(Component::whereNotNull('project_id')->count())->toBe(0)->and($this->page->fresh()->revision)->toBe(1);
 });
 
-it('copies dependent project components and resolves the complete graph in the target project', function () {
+it('links dependent component settings and resolves the complete graph in the target project', function () {
     $document = DocumentData::empty();
     $document['nodes'][] = ['id' => (string) Str::uuid(), 'type' => 'cms-component', 'attributes' => ['component_id' => $this->source->id], 'children' => []];
     $wrapper = $this->store->create('components', $this->user, ['name' => 'Obal', 'slug' => 'obal', 'document' => $document]);
     $this->postJson('/api/cms/component-placement', array_replace($this->payload, ['component_id' => $wrapper->id]))->assertOk()->assertJsonPath('data.preview.objects.class', 'container');
     expect(Component::where('project_id', $this->project->id)->count())->toBe(2);
     $local = Component::where('project_id', $this->project->id)->where('slug', 'obal')->sole();
-    expect($local->document['nodes'][0]['attributes']['component_id'])->not->toBe($this->source->id);
+    expect($local->document['nodes'][0]['attributes']['component_id'])->toBe($this->source->id);
+    expect(json_decode($local->getRawOriginal('document'), true)['component_overrides'])->toBe([]);
+    $child = Component::where('project_id', $this->project->id)->where('slug', $this->source->slug)->sole();
+    $this->getJson('/api/cms/page-composition/'.$this->page->id)->assertOk()->assertJsonFragment(['id' => $child->id, 'name' => $child->name, 'revision' => 1, 'project_id' => $this->project->id]);
 });
 
 it('rolls back a definition that attempts to reference another owners component', function () {
@@ -107,4 +110,71 @@ it('rolls back a definition that attempts to reference another owners component'
     $this->source->update(['document' => $doc]);
     $this->postJson('/api/cms/component-placement', $this->payload)->assertNotFound();
     expect(Component::whereNotNull('project_id')->count())->toBe(0)->and($this->page->fresh()->revision)->toBe(1);
+});
+
+it('stores only project differences and inherits later base changes without losing local settings', function () {
+    $this->postJson('/api/cms/component-placement', $this->payload)->assertOk();
+    $local = Component::where('project_id', $this->project->id)->sole();
+    $raw = json_decode($local->getRawOriginal('document'), true);
+    expect($raw['nodes'])->toBe([])->and($raw['component_overrides'])->toBe([])
+        ->and($local->source_payload)->toBe([])->and($local->settings['base_component_id'])->toBe($this->source->id);
+    $doc = $local->document;
+    $doc['nodes'][0]['attributes']['class'] = 'container-fluid';
+    $this->store->update('components', $this->user, $local->id, ['revision' => 1, 'document' => $doc]);
+    $base = $this->source->document;
+    $base['nodes'][0]['attributes']['title'] = 'Aktuálny základ';
+    $base['nodes'][0]['children'][] = ['id' => (string) Str::uuid(), 'type' => 'p', 'attributes' => [], 'children' => ['Nový obsah']];
+    $this->store->update('components', $this->user, $this->source->id, ['revision' => 1, 'document' => $base]);
+    $this->getJson('/api/cms/page-composition/'.$this->page->id)->assertOk()
+        ->assertJsonPath('data.preview.objects.class', 'container-fluid')
+        ->assertJsonPath('data.preview.objects.title', 'Aktuálny základ')
+        ->assertJsonPath('data.preview.objects.content.0.content', 'Nový obsah');
+    expect($local->fresh()->revision)->toBe(2)->and(Component::whereNull('project_id')->where('user_id', $this->user->id)->count())->toBe(1);
+});
+
+it('keeps base node identities when saving through the component editor and rejects stale inherited edits', function () {
+    $this->postJson('/api/cms/component-placement', $this->payload)->assertOk();
+    $local = Component::where('project_id', $this->project->id)->sole();
+    $oldId = $this->source->document['nodes'][0]['id'];
+    $json = app(ComponentLibrary::class)->legacy($this->source);
+    $json['objects']['title'] = 'Nový titulok';
+    $payload = ['component_id' => $this->source->id, 'revision' => 1, 'as_new' => false, 'name' => $this->source->name, 'slug' => $this->source->slug, 'tab' => 'bootstrap', 'category' => 'Základné rozloženie', 'target_path' => 'bootstrap/zakladne-rozlozenie', 'json_content' => json_encode($json)];
+    $this->postJson('/ui/components/editor', $payload)->assertOk();
+    expect($this->source->fresh()->document['nodes'][0]['id'])->toBe($oldId)
+        ->and($local->fresh()->document['nodes'][0]['attributes']['title'])->toBe('Nový titulok');
+    $this->postJson('/ui/components/editor', array_replace($payload, ['component_id' => $local->id, 'base_revision' => 1]))->assertConflict();
+    expect($local->fresh()->revision)->toBe(1);
+});
+
+it('reuses one settings record per base when inserting through a different project source', function () {
+    $this->postJson('/api/cms/component-placement', $this->payload)->assertOk();
+    $local = Component::where('project_id', $this->project->id)->sole();
+    $project = $this->store->create('projects', $this->user, ['name' => 'Ďalší web']);
+    $page = $this->store->create('pages', $this->user, ['name' => 'Domov', 'slug' => 'domov', 'project_id' => $project->id]);
+    $target = array_replace($this->payload, ['project_id' => $project->id, 'page_id' => $page->id]);
+    $this->postJson('/api/cms/component-placement', $target)->assertOk();
+    $this->postJson('/api/cms/component-placement', array_replace($target, ['component_id' => $local->id, 'page_revision' => 2, 'placement_id' => (string) Str::uuid()]))->assertOk();
+    expect(Component::where('project_id', $project->id)->count())->toBe(1);
+});
+
+it('keeps a local override on the same element when the base inserts or reorders siblings', function () {
+    $base = $this->source->document;
+    $first = ['id' => (string) Str::uuid(), 'type' => 'p', 'attributes' => ['title' => 'Prvý'], 'children' => ['Prvý text']];
+    $second = ['id' => (string) Str::uuid(), 'type' => 'p', 'attributes' => ['title' => 'Druhý'], 'children' => ['Druhý text']];
+    $base['nodes'][0]['children'] = [$first, $second];
+    $this->source->update(['document' => $base]);
+    $this->postJson('/api/cms/component-placement', $this->payload)->assertOk();
+    $local = Component::where('project_id', $this->project->id)->sole();
+    $doc = $local->document;
+    $doc['nodes'][0]['children'][1]['attributes']['title'] = 'Vlastný druhý';
+    $this->store->update('components', $this->user, $local->id, ['revision' => 1, 'document' => $doc]);
+    $changed = $base;
+    $changed['nodes'][0]['children'] = [$second, $first];
+    array_unshift($changed['nodes'][0]['children'], ['id' => (string) Str::uuid(), 'type' => 'p', 'attributes' => [], 'children' => ['Nový prvý']]);
+    $converted = DocumentData::fromLegacy(DocumentData::toLegacy($changed));
+    $stable = app(\App\Services\Cms\ComponentInheritance::class)->identities($converted, $base);
+    $this->source->update(['document' => $stable]);
+    $result = $local->fresh()->document['nodes'][0]['children'];
+    expect($result[1]['id'])->toBe($second['id'])->and($result[1]['attributes']['title'])->toBe('Vlastný druhý')
+        ->and($result[0]['children'])->toBe(['Nový prvý'])->and($result[2]['id'])->toBe($first['id']);
 });

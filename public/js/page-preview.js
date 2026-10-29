@@ -25,5 +25,9 @@
                 catch (error) { draft.error = error.message; } finally { draft.loading = false; }
             },
         });
+        window.addEventListener('component-document-saved', () => {
+            const store = Alpine.store('pagePreview');
+            if (store.activeKey) store.load(store.activeKey);
+        });
     });
 })();

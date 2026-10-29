@@ -24,7 +24,7 @@ class ComponentEditorController extends Controller
     {
         $data = $request->validate([
             'user_id' => ['prohibited'], 'component_id' => ['nullable', 'uuid'],
-            'revision' => ['nullable', 'integer', 'min:1'], 'as_new' => ['required', 'boolean'],
+            'revision' => ['nullable', 'integer', 'min:1'], 'base_revision' => ['nullable', 'integer', 'min:1'], 'as_new' => ['required', 'boolean'],
             'name' => ['required', 'string', 'max:120'],
             'slug' => ['required', 'string', 'max:160', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'target_path' => ['required', 'string', 'max:220', 'regex:#^[a-z0-9-]+(?:/[a-z0-9-]+)*$#'],
@@ -61,6 +61,8 @@ class ComponentEditorController extends Controller
                 abort_unless(isset($data['revision']) && $original->revision === $data['revision'], 409, 'Komponent medzitým zmenil iný editor. Načítajte ho znovu.');
                 abort_unless($data['slug'] === $original->slug, 422, 'Slug tejto definície je nemenný. Pre ďalšiu projektovú verziu použite Vložiť do projektu.');
             }
+            $base = $original ? app(\App\Services\Cms\ComponentInheritance::class)->base($original) : null;
+            if ($base) abort_unless(($data['base_revision'] ?? null) === $base->revision, 409, 'Základný komponent sa medzitým zmenil. Načítajte aktuálnu verziu pred uložením nastavení.');
             $path = $data['target_path'].'/'.$data['slug'].'.json';
             if ($original?->project_id && $data['as_new']) {
                 abort(422, 'Projektový komponent vložte do ďalšieho projektu cez Vložiť do projektu.');
