@@ -115,7 +115,7 @@ class ComponentLibrary
             $tab = $data['tab'] ?? 'other';
             $category = $data['category'] ?? 'Importované';
             $document = DocumentData::fromLegacy($objects);
-            if ($component->exists) {
+            if ($component->exists && ! str_contains(json_encode($objects, JSON_THROW_ON_ERROR), '"editor_id"')) {
                 $document = app(ComponentInheritance::class)->identities($document, $component->document);
             }
             $document['css'] = $data['document_css'] ?? '';

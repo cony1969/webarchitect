@@ -6,6 +6,28 @@ use Illuminate\Validation\ValidationException;
 
 class ComponentStyleRows
 {
+    public function applyToElement(array $source, string $id, array $rows): array
+    {
+        $found = false;
+        $walk = function (&$node) use (&$walk, &$found, $id, $rows) {
+            if (! is_array($node)) return;
+            if (($node['editor_id'] ?? null) === $id) {
+                $node = $this->apply(['objects' => $node], 0, $rows)['objects'];
+                $found = true;
+            }
+            if (isset($node['content']) && is_array($node['content'])) {
+                if (array_is_list($node['content'])) {
+                    foreach ($node['content'] as &$child) $walk($child);
+                } else $walk($node['content']);
+            }
+        };
+        if (array_is_list($source['objects'])) {
+            foreach ($source['objects'] as &$node) $walk($node);
+        } else $walk($source['objects']);
+        if (! $found) throw ValidationException::withMessages(['style_node' => 'Vybraný prvok komponentu už neexistuje.']);
+        return $source;
+    }
+
     public function apply(array $source, int $index, array $rows): array
     {
         $list = array_is_list($source['objects']);

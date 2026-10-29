@@ -1,7 +1,24 @@
 <template x-if="$store.componentEditor.current">
     <div class="wa-project-properties wa-component-properties" x-data="waComponentProperties()" style="padding:12px 0 20px">
         <div class="wa-component-property-tabs"><x-ui.tabs :tabs="[['id'=>'basic','title'=>'Základné nastavenia'],['id'=>'bootstrap','title'=>'Bootstrap'],['id'=>'css','title'=>'CSS']]" active-var="ui.tab" change-handler="changePropertyTab" accessible-prefix="component-property" /></div>
+        <div class="wa-control-target">
+            <label class="wa-project-field">Vybraný prvok<select x-model.number="ui.rootIndex" @change="store.selectPropertyRoot(key)" :disabled="!draft.loaded || draft.loading || draft.saving || !!draft.codeError"><template x-for="root in ui.rootOptions" :key="root.id || root.index"><option :value="root.index" x-text="root.label"></option></template></select></label>
+            <small class="wa-project-muted" style="display:block;overflow-wrap:anywhere" x-show="ui.selectedId" x-text="ui.selectedId"></small>
+            <p class="wa-project-message" x-show="!ui.editable && draft.loaded">Pri odkaze na komponent otvorte jeho vlastnú definíciu v editore.</p>
+        </div>
         <div id="component-property-basic" role="tabpanel" aria-labelledby="component-property-tab-basic" x-show="ui.tab === 'basic'">
+            <fieldset class="wa-project-fields mb-4" :disabled="!draft.loaded || draft.loading || draft.saving || !!draft.codeError || !ui.editable" @input.stop="store.elementChanged(key)">
+                <label class="wa-project-field">Názov prvku v editore<input type="text" maxlength="120" x-model="ui.element.label" placeholder="napr. Tlačidlo nového záznamu"></label>
+                <label class="wa-project-field mt-3" x-show="ui.element.textEditable">Text prvku<textarea rows="2" x-model="ui.element.text"></textarea></label>
+                <label class="wa-project-field mt-3">HTML id<input type="text" x-model="ui.element.htmlId"></label>
+                <label class="wa-project-field mt-3">Popis (title)<input type="text" x-model="ui.element.title"></label>
+                <div x-show="['input','button','select','textarea','option'].includes(ui.element.type)">
+                    <label class="wa-project-field mt-3">Názov poľa (name)<input type="text" x-model="ui.element.name"></label>
+                    <label class="wa-project-field mt-3" x-show="['input','textarea'].includes(ui.element.type)">Zástupný text<input type="text" x-model="ui.element.placeholder"></label>
+                    <label class="wa-project-field mt-3">Hodnota<input type="text" x-model="ui.element.value"></label>
+                </div>
+            </fieldset>
+            <p class="wa-project-muted">Nastavenia celého komponentu</p>
             <fieldset class="wa-project-fields" :disabled="!draft.loaded || draft.loading || draft.saving || !!draft.codeError" @input="store.propertiesChanged(key)">
                 <label class="wa-project-field">Názov komponentu <span class="wa-required">*</span><input type="text" maxlength="120" x-model="draft.form.name"></label>
                 <label class="wa-project-field mt-3">Slug<input type="text" x-model="draft.form.slug" readonly><small class="wa-project-muted">Slug označuje túto definíciu komponentu.</small></label>
@@ -16,11 +33,6 @@
         <label class="wa-project-field wa-property-search" x-show="ui.tab !== 'basic'">Vyhľadať vlastnosť
             <input type="search" x-model="ui.search" @keydown.escape.stop="ui.search = ''" placeholder="napr. odsadenie / padding" aria-label="Vyhľadať vlastnosť po slovensky alebo anglicky" autocomplete="off" spellcheck="false">
         </label>
-        <div x-show="ui.tab !== 'basic'" class="wa-control-target">
-            <label class="wa-project-field" x-show="ui.rootOptions.length > 1">Prvok komponentu<select x-model.number="ui.rootIndex" @change="store.selectPropertyRoot(key)"><template x-for="root in ui.rootOptions" :key="root.index"><option :value="root.index" x-text="root.label"></option></template></select></label>
-            <p class="wa-project-muted" x-show="ui.rootOptions.length === 1">Nastavenia koreňového prvku komponentu.</p>
-            <p class="wa-project-message" x-show="!ui.editable && draft.loaded">Pri odkaze na komponent otvorte jeho vlastnú definíciu v editore.</p>
-        </div>
         <div id="component-property-bootstrap" role="tabpanel" aria-labelledby="component-property-tab-bootstrap" x-show="ui.tab === 'bootstrap'">
             <fieldset class="wa-project-fields" :disabled="!draft.loaded || draft.loading || draft.saving || !!draft.codeError || !ui.editable">
                 <div class="wa-fill-parent">

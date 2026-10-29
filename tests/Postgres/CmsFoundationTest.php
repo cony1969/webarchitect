@@ -142,7 +142,11 @@ it('rejects invalid node data and rolls back an unsuccessful legacy import', fun
 
 it('preserves HTML tag types, reserved attributes and document text', function () {
     $objects = ['type' => 'div', 'data-id' => 'kept', 'content' => [['type' => 'input', 'attributes' => ['type' => 'email']], ' text ', ['type' => 'span', 'content' => 'text']]];
-    expect(DocumentData::toLegacy(DocumentData::fromLegacy($objects)))->toBe($objects);
+    $document = DocumentData::fromLegacy($objects);
+    $legacy = DocumentData::toLegacy($document);
+    expect(DocumentData::fromLegacy($legacy))->toBe($document);
+    unset($legacy['editor_id'], $legacy['content'][0]['editor_id'], $legacy['content'][2]['editor_id']);
+    expect($legacy)->toBe($objects);
     $this->actingAs($this->alice)->postJson('/ui/components/import-html', ['name' => 'Email', 'slug' => 'email', 'html' => '<input type="email" name="mail">'])->assertOk();
     $node = Component::where('user_id', 1)->first()->document['nodes'][0];
     expect($node['type'])->toBe('input')->and($node['attributes']['type'])->toBe('email');

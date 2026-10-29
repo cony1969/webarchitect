@@ -1,6 +1,6 @@
 # Web Architect — pokračovanie na inom zariadení
 
-Aktualizované: **29. 10. 2026**. Stav po oprave odsadenia náhľadu a prepojení základných komponentov s projektovými nastaveniami.
+Aktualizované: **29. 10. 2026**. Stav po doplnení stabilných identít a výberu vnútorných prvkov komponentu.
 Tento dokument je odovzdanie kontextu pre ďalšie zariadenie alebo agenta.
 Pri pokračovaní overiť aktuálny Git a databázu; údaje nižšie sú stavom k uvedenému dátumu.
 
@@ -135,7 +135,11 @@ Odlišná hodnota tej istej vlastnosti pre ďalší stav sa rieši ďalším ria
 
 Bežné deklarácie sú v `attributes.style`, pseudo deklarácie v `attributes.style_rules`.
 Samostatné pole CSS dokumentu existuje tiež. Náhľad ich skladá a izoluje; **spoločný publikovaný CSS súbor ešte neexistuje**.
-Pri viacerých koreňových prvkoch možno vybrať upravovaný koreň. Plnohodnotný vizuálny výber všetkých vnútorných prvkov je ďalšia práca.
+Každý vnútorný prvok komponentu možno vybrať kliknutím v náhľade alebo cez stromový výber **Vybraný prvok** v pravom paneli. Výber sa zvýrazní a všetky Bootstrap/CSS ovládače vrátane box modelu, zarovnania a pseudo stavov upravujú zvolený prvok. Základné vlastnosti prvku umožňujú pomenovanie v editore, text jednoduchého prvku bez vnorených elementov, HTML id, title a bežné formulárové atribúty. Úpravy názvu/slug komponentu sú oddelené od nastavení vybraného prvku.
+
+Kanonické UUID uzlov sa sprístupňujú v JSON editore ako `editor_id`, oddelene od HTML `id`. `DocumentData::fromLegacy()` ich rešpektuje a `toLegacy()` vracia; nepridávajú sa do HTML atribútov. Nový prvok bez identity dostane UUID, neplatné/duplicitné identity blokujú uloženie. Explicitné identity sa pri uložení nepárujú podľa polohy, takže presun medzi rodičmi zachová väzbu na projektové nastavenia. Staré JSON bez identít si zachovávajú kompatibilný postup párovania.
+
+Náhľad komponentu má teraz `sandbox="allow-scripts"` bez same-origin a CSP povoľujúcu iba vlastný most `public/js/component-selection.js` s nonce. Zdrojové JS sa nespúšťa, odkazy/formuláre/ovládače sú zablokované pre bežné akcie. Výber cez postMessage kontroluje iframe okno, nepriehľadný origin, token karty a existenciu identity. Samotný výber nemení dokument ani neoznačí komponent za neuložený. Server aplikuje CSS riadky podľa UUID `style_node`; starý koreňový index zostal kompatibilný.
 
 Plná šírka je prepínacie tlačidlo, nie checkbox: zapne šírku rodiča a ďalší klik obnoví pôvodné triedy.
 Rozlišovať `.container-fluid`, šírku prvku `w-100` a Bootstrap stĺpce `col-…` vo vnútri `.row`.
@@ -365,3 +369,7 @@ Sú to historické body obnovy, nie automaticky najnovšia záloha; neobnovovať
 
 Na pôvodnom zariadení sú tieto spoločné pravidlá aj v osobnom skille `~/.codex/skills/asus-projects/SKILL.md`.
 Na inom zariadení tento skill nemusí existovať; preto sú pravidlá uvedené aj tu.
+
+## Overenie výberu prvkov — 29. 10. 2026
+
+Prešlo 113 PHP testov v izolovanej databáze a 60 JavaScript testov. Nové testy: `tests/Postgres/ComponentElementIdentityTest.php`, `tests/js/componentElements.test.mjs`. Overujú úpravu vnoreného prvku bez zmeny susedov/rodiča, zachovanie identít po opätovnom otvorení aj presune medzi rodičmi, CSS/pseudo cielenie podľa UUID, zachovanie projektového overlay a izoláciu mosta náhľadu. Živé dáta sa nemenili; pri čítaní Table bolo overených 55 stabilných jedinečných identít. Blade cache obnovená, PHP služba reloadnutá. Vizuálna kontrola v Safari na tomto zariadení nebola dostupná.

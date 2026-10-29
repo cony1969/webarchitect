@@ -23,14 +23,14 @@ final class DocumentData
                 throw ValidationException::withMessages(['document' => 'Objekt komponentu nemá platný typ.']);
             }
             $attributes = $value;
-            unset($attributes['type'], $attributes['content'], $attributes['attributes']);
+            unset($attributes['type'], $attributes['content'], $attributes['attributes'], $attributes['editor_id']);
             $attributes = array_merge($attributes, $value['attributes'] ?? []);
             $children = $value['content'] ?? [];
             if (! is_array($children) || ! array_is_list($children)) {
                 $children = [$children];
             }
 
-            return ['id' => (string) Str::uuid(), 'type' => $value['type'], 'attributes' => $attributes, 'children' => array_map($map, $children)];
+            return ['id' => $value['editor_id'] ?? (string) Str::uuid(), 'type' => $value['type'], 'attributes' => $attributes, 'children' => array_map($map, $children)];
         };
 
         return self::validate(array_replace(self::empty(), ['nodes' => array_map($map, $objects)]));
@@ -43,8 +43,8 @@ final class DocumentData
                 return $node;
             }
             $attributes = $node['attributes'] ?? [];
-            $reserved = array_intersect_key($attributes, array_flip(['type', 'content', 'attributes']));
-            $value = array_merge(['type' => $node['type']], array_diff_key($attributes, $reserved));
+            $reserved = array_intersect_key($attributes, array_flip(['type', 'content', 'attributes', 'editor_id']));
+            $value = array_merge(['type' => $node['type'], 'editor_id' => $node['id']], array_diff_key($attributes, $reserved));
             if ($reserved) {
                 $value['attributes'] = $reserved;
             }
@@ -81,7 +81,7 @@ final class DocumentData
             if (is_string($node)) {
                 return;
             }
-            if (! is_array($node) || ! Str::isUuid($node['id'] ?? '') || isset($ids[$node['id']]) || ! is_string($node['type'] ?? null) || ! preg_match('/^[a-zA-Z][a-zA-Z0-9:_-]{0,79}$/', $node['type'])) {
+            if (! is_array($node) || ! is_string($node['id'] ?? null) || ! Str::isUuid($node['id'] ?? '') || isset($ids[$node['id']]) || ! is_string($node['type'] ?? null) || ! preg_match('/^[a-zA-Z][a-zA-Z0-9:_-]{0,79}$/', $node['type'])) {
                 $fail();
             }
             if (! is_array($node['attributes'] ?? null) || ! is_array($node['children'] ?? null) || ! array_is_list($node['children'])) {

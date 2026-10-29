@@ -34,6 +34,11 @@
             for (const [key, attr] of Object.entries(attributes)) {
                 if (/^(class|id|style|title|role|placeholder|value|name|alt|colspan|rowspan|width|height|aria-[a-z-]+|data-[a-z-]+)$/.test(key) && ['string', 'number', 'boolean'].includes(typeof attr)) element.setAttribute(key, String(attr));
             }
+            if (options.componentSelection && value.editor_id) {
+                element.setAttribute('data-wa-component-node', value.editor_id);
+                element.removeAttribute('data-wa-component-selected'); element.removeAttribute('data-wa-component-hover');
+                element.setAttribute('tabindex', '-1');
+            }
             const placementId = element.getAttribute('data-wa-layout-node');
             const containerClass = element.className.split(/\s+/).find(name => /^container(?:-(?:fluid|sm|md|lg|xl|xxl))?$/.test(name));
             // Internal markup belongs to its component editor; layout guides mark placements only.
@@ -51,7 +56,7 @@
                 if (placementId && placementId === options.selectedId) element.classList.add('wa-preview-selected');
                 element.append(caption);
             }
-            if (['input', 'button', 'select', 'textarea'].includes(type)) element.setAttribute('disabled', '');
+            if (!options.componentSelection && ['input', 'button', 'select', 'textarea'].includes(type)) element.setAttribute('disabled', '');
             const children = value.content === undefined ? [] : (Array.isArray(value.content) ? value.content : [value.content]);
             for (const child of children) element.append(render(child, depth + 1));
             return element;
@@ -64,14 +69,15 @@
         }
         const css = (String(source.css || '') + '\n' + pseudoCss.join('\n')).replaceAll('<', '\\3c ');
         const guides = options.nestedContainers ? '.wa-preview-region{position:relative;outline:1px dashed #0a969b;outline-offset:-1px}.wa-preview-container{position:relative;min-height:120px;outline:2px dashed #0a969b;outline-offset:-2px;padding:30px 20px 20px!important;margin-top:12px;margin-bottom:12px}.wa-preview-selectable>.wa-preview-caption{position:absolute!important;top:0!important;left:12px!important;transform:translateY(-50%);display:block!important;width:auto!important;max-width:calc(100% - 24px);min-height:0!important;height:auto!important;margin:0!important;border:0!important;border-radius:3px!important;color:#08777c!important;background:#fff!important;padding:2px 7px!important;font:12px system-ui!important;line-height:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}.wa-preview-selectable>button.wa-preview-caption{cursor:pointer}.wa-preview-selectable>.wa-preview-caption:focus-visible{outline:2px solid #08777c;outline-offset:2px}.wa-preview-selectable.wa-preview-selected{outline:2px solid #08777c}.wa-preview-selectable.wa-preview-selected>.wa-preview-caption{background:#08777c!important;color:#fff!important}.wa-preview-root.wa-preview-container{min-height:200px;margin-top:0;margin-bottom:0}.wa-preview-root.wa-preview-selectable>.wa-preview-caption{transform:none}.wa-layout-preview-page{height:100vh;min-height:200px}.wa-preview-container.h-100{min-height:0;margin-top:0;margin-bottom:0}' : '';
-        const interactive = options.selectionToken && typeof window.waLayoutPreviewScript === 'string';
+        const previewScript = options.componentSelection ? window.waComponentPreviewScript : window.waLayoutPreviewScript;
+        const interactive = options.selectionToken && typeof previewScript === 'string';
         const nonce = interactive ? crypto.randomUUID() : '';
         const scriptPolicy = interactive ? "'nonce-" + nonce + "'" : "'none'";
-        const bridge = interactive ? '<script nonce="' + escape(nonce) + '">' + window.waLayoutPreviewScript + '</script>' : '';
+        const bridge = interactive ? '<script nonce="' + escape(nonce) + '">' + previewScript + '</script>' : '';
         const bodyAttributes = interactive ? ' data-wa-preview-token="' + escape(options.selectionToken) + '" data-wa-selected-node="' + escape(options.selectedId || '') + '"' : '';
 
         const bootstrap = location.origin + '/css/bootstrap.min.css';
-        return '<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + escape("default-src 'none'; style-src 'unsafe-inline' " + bootstrap + "; img-src data:; base-uri 'none'; form-action 'none'; script-src " + scriptPolicy) + '"><link rel="stylesheet" href="' + escape(bootstrap) + '"><style>body{margin:0;padding:0;background:#fff;background-image:linear-gradient(#3bc0c31c 1px,transparent 1px),linear-gradient(90deg,#3bc0c31c 1px,transparent 1px);background-size:20px 20px} .wa-preview-root{position:relative;min-height:200px;outline:2px dashed #0a969b;outline-offset:-2px} .wa-preview-root:not(.wa-preview-container):not(.wa-custom-pseudo):empty:before{content:attr(data-wa-label);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#08777c;font:14px system-ui} ' + css + guides + '</style></head><body' + bodyAttributes + '>' + root.outerHTML + bridge + '</body></html>';
+        return '<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + escape("default-src 'none'; style-src 'unsafe-inline' " + bootstrap + "; img-src data:; base-uri 'none'; form-action 'none'; script-src " + scriptPolicy) + '"><link rel="stylesheet" href="' + escape(bootstrap) + '"><style>body{margin:0;padding:0;background:#fff;background-image:linear-gradient(#3bc0c31c 1px,transparent 1px),linear-gradient(90deg,#3bc0c31c 1px,transparent 1px);background-size:20px 20px} .wa-preview-root{position:relative;min-height:200px;outline:2px dashed #0a969b;outline-offset:-2px} .wa-preview-root:not(.wa-preview-container):not(.wa-custom-pseudo):empty:before{content:attr(data-wa-label);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#08777c;font:14px system-ui} ' + css + guides + (options.componentSelection ? '[data-wa-component-node]{cursor:crosshair!important}[data-wa-component-hover]{outline:1px dashed #0a969b!important;outline-offset:-1px}[data-wa-component-selected]{outline:2px solid #08777c!important;outline-offset:-2px}' : '') + '</style></head><body' + bodyAttributes + '>' + root.outerHTML + bridge + '</body></html>';
     };
 
     document.addEventListener('alpine:init', () => {
@@ -79,7 +85,7 @@
             drafts: {}, activeKey: null,
             get current() { return this.drafts[this.activeKey] || null; },
             ensure(key, path = null) {
-                if (!this.drafts[key]) this.drafts[key] = { id: null, path, revision: 1, shared: false, loaded: false, loading: false, saving: false, form: { name: '', slug: '', target_path: '', tab: 'bootstrap', category: '' }, code: '', baseline: '', view: window.waSessionTabs?.get('component_view', 'preview') || 'preview', preview: '', codeError: '', error: '', errors: {}, notice: '', projectId: null, projectName: '', placement: null, controls: window.waComponentControls.state() };
+                if (!this.drafts[key]) this.drafts[key] = { id: null, path, revision: 1, shared: false, loaded: false, loading: false, saving: false, form: { name: '', slug: '', target_path: '', tab: 'bootstrap', category: '' }, code: '', baseline: '', view: window.waSessionTabs?.get('component_view', 'preview') || 'preview', preview: '', codeError: '', error: '', errors: {}, notice: '', projectId: null, projectName: '', placement: null, previewToken: crypto.randomUUID(), controls: window.waComponentControls.state() };
                 if (path && !this.drafts[key].path) this.drafts[key].path = path;
                 return this.drafts[key];
             },
@@ -127,28 +133,58 @@
                 const draft = this.ensure(key);
                 try {
                     const source = this.parsed(draft);
-                    const preview = window.waComponentPreview(source);
+                    window.waComponentControls.ensureIdentities(source);
+                    const normalized = pretty(source);
+                    if (JSON.stringify(JSON.parse(draft.code)) !== JSON.stringify(source)) draft.code = normalized;
+                    if (syncControls) window.waComponentControls.sync(draft, source);
+                    const preview = window.waComponentPreview(source, { componentSelection: true, selectionToken: draft.previewToken, selectedId: draft.controls.selectedId });
                     if (syncMetadata) for (const field of ['name', 'slug', 'tab']) if (typeof source[field] === 'string') draft.form[field] = source[field];
                     draft.preview = preview; draft.codeError = '';
-                    if (syncControls) window.waComponentControls.sync(draft, source);
                 } catch (error) { draft.codeError = 'Neplatný JSON: ' + error.message; }
             },
             writeControlSource(key, source) {
                 const draft = this.drafts[key]; draft.code = pretty(source); this.updateDocument(key, false, false);
             },
-            selectPropertyRoot(key) { const draft = this.drafts[key]; window.waComponentControls.sync(draft, this.parsed(draft)); },
+            selectPropertyRoot(key) {
+                const draft = this.drafts[key], source = this.parsed(draft), controls = window.waComponentControls;
+                draft.controls.selectedId = controls.elements(source)[draft.controls.rootIndex]?.editor_id || null;
+                controls.sync(draft, source);
+            },
+            previewSelected(key, message) {
+                const draft = this.drafts[key];
+                if (!draft?.loaded || draft.loading || draft.saving || draft.codeError || key !== this.activeKey
+                    || message?.type !== 'wa-component-select' || message.token !== draft.previewToken) return false;
+                const source = this.parsed(draft), controls = window.waComponentControls;
+                const index = controls.elements(source).findIndex(node => node.editor_id === message.nodeId);
+                if (index < 0) return false;
+                draft.controls.selectedId = message.nodeId; draft.controls.rootIndex = index;
+                controls.sync(draft, source);
+                return true;
+            },
+            elementChanged(key) {
+                const draft = this.drafts[key], controls = window.waComponentControls;
+                if (!draft?.controls.editable || draft.saving || draft.loading || draft.codeError) return;
+                const source = this.parsed(draft), node = controls.elements(source).find(node => node.editor_id === draft.controls.selectedId);
+                if (!node) return;
+                const values = draft.controls.element;
+                for (const [field, name] of Object.entries({ label: 'editor_label', htmlId: 'id', title: 'title', name: 'name', placeholder: 'placeholder', value: 'value' })) controls.setAttribute(node, name, values[field]);
+                if (values.textEditable) node.content = values.text;
+                this.writeControlSource(key, source);
+                const option = draft.controls.rootOptions.find(item => item.id === node.editor_id);
+                if (option) option.label = node.type + (values.label ? ' · ' + values.label : '');
+            },
             fullWidthEnabled(key) {
                 const draft = this.drafts[key];
                 if (!draft?.controls.editable || draft.codeError) return false;
                 const controls = window.waComponentControls;
-                const node = controls.roots(this.parsed(draft))[draft.controls.rootIndex];
+                const node = controls.elements(this.parsed(draft))[draft.controls.rootIndex];
                 return controls.isFullWidth(draft.controls.classTokens.join(' '), node.type);
             },
             toggleParentWidth(key) { this.fillParentWidth(key, !this.fullWidthEnabled(key)); },
             fillParentWidth(key, enabled = true) {
                 const draft = this.drafts[key], controls = window.waComponentControls;
                 if (!draft?.controls.editable || !draft.loaded || draft.loading || draft.saving || draft.codeError) return;
-                const source = this.parsed(draft), node = controls.roots(source)[draft.controls.rootIndex];
+                const source = this.parsed(draft), node = controls.elements(source)[draft.controls.rootIndex];
                 controls.setFullWidth(node, enabled);
                 draft.controls.classTokens = controls.tokens(controls.attribute(node, 'class'));
                 this.writeControlSource(key, source);
@@ -164,7 +200,7 @@
             classesChanged(key, classes) {
                 const draft = this.drafts[key], controls = window.waComponentControls;
                 if (!draft?.controls.editable || draft.saving || draft.codeError) return;
-                const source = this.parsed(draft), node = controls.roots(source)[draft.controls.rootIndex];
+                const source = this.parsed(draft), node = controls.elements(source)[draft.controls.rootIndex];
                 draft.controls.classTokens = controls.tokens(classes.join(' '));
                 controls.setAttribute(node, 'class', draft.controls.classTokens.join(' '));
                 if (!controls.isFullWidth(draft.controls.classTokens.join(' '), node.type)) controls.setAttribute(node, 'editor_full_width', '');
@@ -173,7 +209,7 @@
             stylesChanged(key) {
                 const draft = this.drafts[key], controls = window.waComponentControls;
                 if (!draft?.controls.editable || draft.saving || draft.codeError) return;
-                const source = this.parsed(draft), node = controls.roots(source)[draft.controls.rootIndex];
+                const source = this.parsed(draft), node = controls.elements(source)[draft.controls.rootIndex];
                 draft.controls.stylesTouched = true;
                 controls.setAttribute(node, 'style', controls.serializeStyles(draft.controls.styleRows));
                 const rules = draft.controls.styleRows.filter(row => row.name.trim() && row.pseudos?.length).map(row => ({name: row.name, value: row.value, pseudos: window.waPseudoStyles.states(row)}));
@@ -233,7 +269,7 @@
                 if (draft.codeError) { draft.view = 'json'; return; }
                 draft.saving = true; draft.error = ''; draft.errors = {}; draft.notice = '';
                 try {
-                    const result = await this.request('/ui/components/editor', { ...draft.form, component_id: draft.id, revision: draft.revision, base_revision: draft.baseRevision, as_new: false, name: draft.form.name, slug: draft.form.slug, json_content: draft.code, ...(draft.controls.editable && draft.controls.stylesTouched ? { style_root: Number(draft.controls.rootIndex), style_rows: draft.controls.styleRows.map(row => ({ name: row.name, value: row.value, pseudos: row.pseudos || [] })) } : {}) });
+                    const result = await this.request('/ui/components/editor', { ...draft.form, component_id: draft.id, revision: draft.revision, base_revision: draft.baseRevision, as_new: false, name: draft.form.name, slug: draft.form.slug, json_content: draft.code, ...(draft.controls.editable && draft.controls.stylesTouched ? { style_node: draft.controls.selectedId, style_root: Number(draft.controls.rootIndex), style_rows: draft.controls.styleRows.map(row => ({ name: row.name, value: row.value, pseudos: row.pseudos || [] })) } : {}) });
                     this.apply(key, result.data);
                     draft.notice = 'Zmeny sú uložené.';
                     emit('component-document-saved', { key, document: result.data, asNew: false });
@@ -278,14 +314,23 @@
             destroy() { for (const [, widget] of this.widgets) if (widget.data('select2')) widget.off('.waPlacement').select2('destroy'); },
         }));
         Alpine.data('waComponentForm', key => ({
-            key, observer: null,
+            key, observer: null, messageHandler: null,
             get store() { return Alpine.store('componentEditor'); },
             get draft() { return this.store.ensure(this.key); },
             init() {
+                this.messageHandler = event => {
+                    if (event.source !== this.$refs.preview?.contentWindow || event.origin !== 'null') return;
+                    this.store.previewSelected(this.key, event.data);
+                };
+                window.addEventListener('message', this.messageHandler);
+                this.$watch('draft.controls.selectedId', () => this.syncSelection());
                 this.$watch('draft.code', () => { const ace = instances.get(this.key); if (ace && ace.getValue() !== this.draft.code) ace.setValue(this.draft.code, -1); });
                 this.$watch('draft.saving', () => instances.get(this.key)?.setReadOnly(this.draft.saving));
                 this.$watch('draft.view', () => this.$nextTick(() => { if (this.draft.view === 'json') this.openAce(); }));
                 this.$nextTick(() => { if (this.draft.view === 'json') this.openAce(); });
+            },
+            syncSelection() {
+                this.$refs.preview?.contentWindow?.postMessage({ type: 'wa-component-selection', token: this.draft.previewToken, nodeId: this.draft.controls.selectedId }, '*');
             },
             openAce() {
                 if (instances.has(this.key)) { instances.get(this.key).resize(); instances.get(this.key).focus(); return; }
@@ -300,7 +345,7 @@
                 this.observer = new ResizeObserver(() => editor.resize()); this.observer.observe(this.$refs.ace);
                 editor.resize(); editor.focus();
             },
-            destroy() { this.observer?.disconnect(); instances.get(this.key)?.destroy(); instances.delete(this.key); },
+            destroy() { window.removeEventListener('message', this.messageHandler); this.observer?.disconnect(); instances.get(this.key)?.destroy(); instances.delete(this.key); },
         }));
     });
 })();

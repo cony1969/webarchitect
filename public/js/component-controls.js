@@ -2,6 +2,30 @@
     'use strict';
     const tokens = value => [...new Set(String(value || '').trim().split(/\s+/).filter(Boolean))];
     const roots = source => Array.isArray(source.objects) ? source.objects : [source.objects];
+    const elementEntries = source => {
+        const result = [];
+        const walk = (nodes, depth = 0) => {
+            if (depth > 48) throw new Error('Komponent prekračuje limit vnorenia.');
+            for (const node of nodes) {
+                if (!node || typeof node !== 'object' || Array.isArray(node)) continue;
+                if (result.length >= 5000) throw new Error('Komponent prekračuje limit prvkov.');
+                result.push({ node, depth });
+                const children = node.content === undefined ? [] : Array.isArray(node.content) ? node.content : [node.content];
+                walk(children, depth + 1);
+            }
+        };
+        walk(roots(source));
+        return result;
+    };
+    const elements = source => elementEntries(source).map(item => item.node);
+    const ensureIdentities = source => {
+        const used = new Set();
+        for (const node of elements(source)) {
+            node.editor_id ||= crypto.randomUUID();
+            if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(node.editor_id) || used.has(node.editor_id)) throw new Error('Každý prvok musí mať vlastné jedinečné editor_id.');
+            used.add(node.editor_id);
+        }
+    };
     const attribute = (node, name) => node?.attributes?.[name] ?? node?.[name] ?? '';
     const setAttribute = (node, name, value) => {
         if (!value) { delete node[name]; if (node.attributes) delete node.attributes[name]; }
@@ -135,21 +159,29 @@
     const cssMatches = (query, property) => matchesSearch(query, property.name, property.label, property.aliases);
     const cssSearchResults = (query, rows) => cssCatalog(rows).filter(property => cssMatches(query, property));
     const cssCustomProperty = value => /^--[a-zA-Z0-9_-]+$/.test(value);
-    const state = () => ({ tab: window.waSessionTabs?.get('component_properties', 'basic') || 'basic', search: '', rootIndex: 0, rootOptions: [], editable: false, breakpoint: '', extraFields: [], allFields: false, allClasses: false, classTokens: [], styleRows: [], stylesTouched: false });
+    const state = () => ({ tab: window.waSessionTabs?.get('component_properties', 'basic') || 'basic', search: '', element: { type: '', label: '', htmlId: '', title: '', name: '', placeholder: '', value: '', text: '', textEditable: false }, selectedId: null, rootIndex: 0, rootOptions: [], editable: false, breakpoint: '', extraFields: [], allFields: false, allClasses: false, classTokens: [], styleRows: [], stylesTouched: false });
     const blankRow = () => ({ id: crypto.randomUUID(), name: '', value: '', pseudos: [] });
     const sync = (draft, source) => {
         const ui = draft.controls ||= state();
-        const items = roots(source);
-        ui.rootOptions = items.flatMap((node, index) => typeof node === 'object' && node && !Array.isArray(node) ? [{ index, label: (index + 1) + '. ' + node.type + (attribute(node, 'class') ? ' · ' + attribute(node, 'class') : '') }] : []);
-        if (!ui.rootOptions.some(item => item.index === Number(ui.rootIndex))) ui.rootIndex = ui.rootOptions[0]?.index ?? 0;
+        const entries = elementEntries(source);
+        const items = entries.map(item => item.node);
+        ui.rootOptions = entries.map(({node, depth}, index) => ({ index, id: node.editor_id, label: '　'.repeat(depth) + node.type + (attribute(node, 'editor_label') ? ' · ' + attribute(node, 'editor_label') : attribute(node, 'class') ? ' · ' + attribute(node, 'class') : '' ) }));
+        const selected = ui.selectedId ? items.findIndex(node => node.editor_id === ui.selectedId) : -1;
+        if (selected >= 0) ui.rootIndex = selected;
+        else if (!ui.rootOptions.some(item => item.index === Number(ui.rootIndex)) || ui.selectedId) ui.rootIndex = ui.rootOptions[0]?.index ?? 0;
         const node = items[ui.rootIndex];
+        ui.selectedId = node?.editor_id || null;
+        ui.element = { type: node?.type || '', label: attribute(node, 'editor_label'), htmlId: attribute(node, 'id'), title: attribute(node, 'title'), name: attribute(node, 'name'), placeholder: attribute(node, 'placeholder'), value: attribute(node, 'value') };
+        const children = node?.content === undefined ? [] : Array.isArray(node.content) ? node.content : [node.content];
+        ui.element.textEditable = !['input', 'img', 'hr', 'br', 'cms-component'].includes(node?.type) && children.every(child => typeof child === 'string');
+        ui.element.text = ui.element.textEditable ? children.join('') : '';
         ui.editable = !!node && typeof node === 'object' && node.type !== 'cms-component';
         ui.classTokens = tokens(attribute(node, 'class'));
         ui.stylesTouched = false;
         ui.styleRows = [...styleRows(String(attribute(node, 'style'))), ...(window.waPseudoStyles?.rules(node) || []).flatMap(row => row.pseudos.map(pseudo => ({...row, pseudos: [pseudo]})))].map(row => ({ id: crypto.randomUUID(), pseudos: [], ...row }));
         if (!ui.styleRows.length) ui.styleRows.push(blankRow());
     };
-    window.waComponentControls = { tokens, roots, attribute, setAttribute, styleRows, serializeStyles, fieldOptions, replaceField, state, blankRow, sync, normalizeSearch, matchesSearch, visibleFields, cssSearchResults, cssCatalog, cssMatches, cssCustomProperty, fullWidthClasses, isFullWidth, setFullWidth, fieldOptionLabel };
+    window.waComponentControls = { tokens, roots, elements, elementEntries, ensureIdentities, attribute, setAttribute, styleRows, serializeStyles, fieldOptions, replaceField, state, blankRow, sync, normalizeSearch, matchesSearch, visibleFields, cssSearchResults, cssCatalog, cssMatches, cssCustomProperty, fullWidthClasses, isFullWidth, setFullWidth, fieldOptionLabel };
 
     document.addEventListener('alpine:init', () => {
         Alpine.data('waComponentProperties', () => ({

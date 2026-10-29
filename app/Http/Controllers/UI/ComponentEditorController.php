@@ -29,6 +29,7 @@ class ComponentEditorController extends Controller
             'slug' => ['required', 'string', 'max:160', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'target_path' => ['required', 'string', 'max:220', 'regex:#^[a-z0-9-]+(?:/[a-z0-9-]+)*$#'],
             'tab' => ['required', 'in:native,bootstrap,other'], 'category' => ['required', 'string', 'max:120'],
+            'style_node' => ['sometimes', 'uuid'],
             'style_root' => ['required_with:style_rows', 'integer', 'min:0', 'max:4999'],
             'style_rows' => ['sometimes', 'array', 'max:200'],
             'style_rows.*.name' => ['nullable', 'string', 'max:128'],
@@ -45,7 +46,8 @@ class ComponentEditorController extends Controller
             if (! isset($data['style_root'])) {
                 throw ValidationException::withMessages(['style_root' => 'Vyberte prvok pre CSS vlastnosti.']);
             }
-            $source = app(ComponentStyleRows::class)->apply($source, $data['style_root'], $data['style_rows']);
+            $styles = app(ComponentStyleRows::class);
+            $source = isset($data['style_node']) ? $styles->applyToElement($source, $data['style_node'], $data['style_rows']) : $styles->apply($source, $data['style_root'], $data['style_rows']);
         }
         foreach (['css', 'js'] as $field) {
             if (isset($source[$field]) && ! is_string($source[$field])) {
