@@ -52,7 +52,7 @@
     <script defer src="{{ asset('js/component-controls.js') }}?v=20261029-session1"></script>
     <script defer src="{{ asset('js/box-model.js') }}?v=20261028-pseudo2"></script>
     <script defer src="{{ asset('js/alignment-controls.js') }}?v=20261028-pseudo2"></script>
-    <script defer src="{{ asset('js/component-editor.js') }}?v=20261029-starters3"></script>
+    <script defer src="{{ asset('js/component-editor.js') }}?v=20261029-preview-spacing1"></script>
     <script defer src="{{ asset('js/layout-editor.js') }}?v=20261029-starters3"></script>
     <script defer src="{{ asset('js/page-preview.js') }}?v=20261028-css-select2"></script>
     <!-- Stabilné, oficiálne načítanie AlpineJS a HTMX -->
