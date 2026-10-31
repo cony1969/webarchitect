@@ -254,3 +254,10 @@ test('preview menu sits next to the object name with labeled buttons and only tr
     assert.match(html,/<script nonce="[^"]+">trustedBridge\(\);<\/script>/);
     assert.equal(html.includes('runUserJavascript'),false);
 });
+
+test('layout selection sends cloneable data when selected IDs are reactive proxies',async()=>{
+    const {store,factories}=editor();await store.activate({id:'layout',mode:'layout',layoutNew:true,title:'Layout'});store.addContainer('layout');const id=store.current.selectedId;
+    store.current.selectedIds=new Proxy([id],{});let received;
+    const form=factories.waLayoutForm('layout',{});Object.assign(form,{$store:{layoutEditor:store},$refs:{preview:{contentWindow:{postMessage(message){received=structuredClone(message);}}}}});
+    assert.doesNotThrow(()=>form.syncSelection());assert.deepEqual(received.nodeIds,[id]);assert.equal(received.nodeId,id);
+});

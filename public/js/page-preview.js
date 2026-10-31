@@ -82,7 +82,7 @@
         Alpine.data('waPageForm', (key,id) => ({key,handler:null,get store(){return this.$store.pagePreview;},get draft(){return this.store.ensure(key,id);},init(){
             this.handler=event=>{if(event.source!==this.$refs.preview?.contentWindow||event.origin!=='null')return;if(event.data?.type==='wa-layout-action')this.store.previewAction(key,event.data);else this.store.previewSelected(key,event.data);};
             window.addEventListener('message',this.handler);this.$watch('draft.selectedIds',()=>this.syncSelection());this.$watch('draft.selectedId',()=>this.syncSelection());
-        },syncSelection(){this.$refs.preview?.contentWindow?.postMessage({type:'wa-layout-selection',token:this.draft.previewToken,nodeId:this.draft.selectedId,nodeIds:this.draft.selectedIds},'*');},destroy(){window.removeEventListener('message',this.handler);}}));
+        },syncSelection(){this.$refs.preview?.contentWindow?.postMessage({type:'wa-layout-selection',token:this.draft.previewToken,nodeId:this.draft.selectedId,nodeIds:[...(this.draft.selectedIds || [])]},'*');},destroy(){window.removeEventListener('message',this.handler);}}));
         window.addEventListener('component-document-saved',()=>{const s=Alpine.store('pagePreview');if(s.current){s.loadCatalog();s.preview(s.activeKey,++s.current.sequence);}});
         window.addEventListener('beforeunload',event=>{const s=Alpine.store('pagePreview');if(Object.keys(s.drafts).some(key=>s.dirty(key))){event.preventDefault();event.returnValue='';}});
     });

@@ -284,7 +284,7 @@
                 });
             },
             syncSelection() {
-                this.$refs.preview?.contentWindow?.postMessage({ type: 'wa-layout-selection', token: this.draft.previewToken, nodeId: this.draft.selectedId, nodeIds: this.draft.selectedIds }, '*');
+                this.$refs.preview?.contentWindow?.postMessage({ type: 'wa-layout-selection', token: this.draft.previewToken, nodeId: this.draft.selectedId, nodeIds: [...(this.draft.selectedIds || [])] }, '*');
             },
             destroy() { window.removeEventListener('message', this.messageHandler); },
         }));

@@ -79,3 +79,9 @@ test('sandbox selection blocks form actions and ignores messages from other wind
         cancelled = false; callbacks[action]({preventDefault(){cancelled=true;},stopPropagation(){}}); assert.equal(cancelled, true);
     }
 });
+
+test('component selection sends a cloneable list when Alpine wraps selection in a proxy',()=>{
+    const {store,draft,data}=editor();const id=draft.controls.selectedId;draft.controls.selectedIds=new Proxy([id],{});let received;
+    const form=data.waComponentForm('component');Object.assign(form,{$refs:{preview:{contentWindow:{postMessage(message){received=structuredClone(message);}}}}});
+    assert.doesNotThrow(()=>form.syncSelection());assert.deepEqual(received.nodeIds,[id]);
+});

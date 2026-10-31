@@ -355,7 +355,7 @@
                 this.$nextTick(() => { if (this.draft.view === 'json') this.openAce(); });
             },
             syncSelection() {
-                this.$refs.preview?.contentWindow?.postMessage({ type: 'wa-component-selection', token: this.draft.previewToken, nodeId: this.draft.controls.selectedId, nodeIds: this.draft.controls.selectedIds }, '*');
+                this.$refs.preview?.contentWindow?.postMessage({ type: 'wa-component-selection', token: this.draft.previewToken, nodeId: this.draft.controls.selectedId, nodeIds: [...(this.draft.controls.selectedIds || [])] }, '*');
             },
             openAce() {
                 if (instances.has(this.key)) { instances.get(this.key).resize(); instances.get(this.key).focus(); return; }

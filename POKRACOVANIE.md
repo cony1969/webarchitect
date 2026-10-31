@@ -422,3 +422,7 @@ Po oprave bol priamo cez Nginx/PHP-FPM cez HTTPS s dočasnou autentifikovanou re
 ## Čitateľnosť rámčekov náhľadu — 31. 10. 2026
 
 Pod tlačidlom Štruktúra stránky je väčší odstup (Bootstrap mb-4). Editorové názvy/menu majú samostatné vrstvenie; vybrané objekty a vetva hlavného výberu sa zdvihnú nad susedov aj názvy rodičov. Vybraná vetva povoľuje presah názvov; pri hornom okraji iframe sa názov posunie dovnútra, aby sa neorezal. Pri zmene veľkosti sa zachová hlavný výber. Tieto vrstvy a posuny sú iba v náhľade, nemenia dokument ani HTML export. Prešlo 16 súvisiacich JavaScript testov a autentifikované HTTPS kontroly dashboardu aj API.
+
+## Synchronizácia objektového menu — 31. 10. 2026
+
+Samotné vrstvenie nevyriešilo skryté menu: panel už mal vybraný objekt, ale iframe nedostal stav. Príčinou bolo posielanie Alpine reaktívneho Proxy poľa `selectedIds` priamo cez postMessage, ktoré structured clone odmieta (`DataCloneError`). V stránke, layoute aj komponente sa teraz odosiela nová obyčajná kópia poľa UUID. Pridané regresné testy používajú skutočné Proxy a structuredClone; pokrývajú všetky tri editory. Výber sa tak prenesie bez obnovovania celého náhľadu a riadi zvýraznenie aj zobrazenie menu.
