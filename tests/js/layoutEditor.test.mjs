@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {randomUUID} from 'node:crypto';
+import {objectMenu} from './helpers/objectMenu.mjs';
 const plain = value => JSON.parse(JSON.stringify(value));
 function editor() {
     let store;
@@ -260,4 +261,51 @@ test('layout selection sends cloneable data when selected IDs are reactive proxi
     store.current.selectedIds=new Proxy([id],{});let received;
     const form=factories.waLayoutForm('layout',{});Object.assign(form,{$store:{layoutEditor:store},$refs:{preview:{contentWindow:{postMessage(message){received=structuredClone(message);}}}}});
     assert.doesNotThrow(()=>form.syncSelection());assert.deepEqual(received.nodeIds,[id]);assert.equal(received.nodeId,id);
+});
+
+test('all four menu buttons reach the layout editor through the iframe bridge', async () => {
+    const fixture = editor(), {store, events} = fixture;
+    await store.activate({id:'layout', mode:'layout', layoutNew:true, title:'Layout'});
+    store.addContainer('layout'); const parent = store.selected('layout');
+    store.addContainer('layout', true); const child = store.selected('layout');
+    store.addText('layout'); store.setText('layout', 'Zachovaný vnorený obsah');
+    store.addContainer('layout'); const target = store.selected('layout');
+    store.current.baseline = JSON.stringify(store.current.form);
+    const menu = objectMenu({...fixture, key:'layout'});
+
+    menu.click('edit', child.id);
+    assert.equal(events.at(-1).type, 'add-new-tab');
+    assert.equal(events.at(-1).detail.componentId, child.attributes.component_id);
+    assert.equal(store.current.selectedId, child.id);
+    assert.equal(store.dirty('layout'), false);
+
+    menu.click('move', child.id);
+    assert.equal(store.current.move.nodeId, child.id);
+    assert.equal(store.current.move.targetId, parent.id);
+    assert.equal(store.dirty('layout'), false);
+    store.current.move = null; // Cancel leaves the entire document intact.
+    assert.equal(store.dirty('layout'), false);
+    menu.click('move', child.id);
+    store.current.move.targetId = target.id; store.current.move.beforeId = '';
+    store.applyMove('layout');
+    assert.deepEqual(plain(store.find(store.current, target.id).children), [plain(child)]);
+    assert.equal(store.find(store.current, parent.id).children.length, 0);
+    assert.equal(store.current.move, null);
+
+    menu.click('duplicate', child.id);
+    const copy = store.selected('layout');
+    assert.notEqual(copy.id, child.id);
+    assert.notEqual(copy.children[0].id, child.children[0].id);
+    assert.deepEqual(plain(copy.attributes), plain(child.attributes));
+    assert.equal(copy.children[0].children[0], 'Zachovaný vnorený obsah');
+    assert.equal(store.catalog.components.length, 1);
+    const copyId = copy.id;
+    store.select('layout', parent.id, true);
+    menu.click('remove', copyId); // A menu action addresses that object, even after a bulk selection.
+    assert.equal(store.find(store.current, copyId), null);
+    assert.ok(store.find(store.current, parent.id));
+    assert.deepEqual(plain(store.find(store.current, target.id).children), [plain(child)]);
+    assert.equal(store.current.selectedId, null);
+    assert.equal(store.catalog.components.length, 1);
+    menu.form.destroy();
 });

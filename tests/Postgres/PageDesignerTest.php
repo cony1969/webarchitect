@@ -74,6 +74,45 @@ it('opens one independent project settings record for component editing and reus
     $this->postJson($this->url.'/component',['component_id'=>$source->id,'revision'=>99])->assertConflict();
 });
 
+it('persists duplicated moved and removed instances while retaining one reusable component definition',function(){
+    $source=Component::where('user_id',$this->user->id)->where('slug','bootstrap-container')->sole();
+    $original=$source->document;
+    $text=['id'=>(string)Str::uuid(),'type'=>'p','attributes'=>[],'children'=>['Vnorený obsah']];
+    $placement=fn($children=[])=>['id'=>(string)Str::uuid(),'type'=>'cms-component','attributes'=>['component_id'=>$source->id,'content_target'=>'root'],'children'=>$children];
+    $document=DocumentData::empty();$document['nodes']=[$placement([$text]),$placement()];
+    $save=function($document,$revision){
+        $this->putJson($this->url,['name'=>'Úvod','document'=>$document,'revision'=>$revision])->assertOk();
+        return $this->getJson($this->url)->assertOk()->json('data.document');
+    };
+    $document=$save($document,1);
+    $settingsId=$document['nodes'][0]['attributes']['component_id'];
+    expect($settingsId)->not->toBe($source->id)
+        ->and($document['nodes'][1]['attributes']['component_id'])->toBe($settingsId);
+    $this->postJson($this->url.'/component',['component_id'=>$settingsId,'revision'=>2])->assertOk()->assertJsonPath('data.id',$settingsId);
+
+    $copy=$document['nodes'][0];$copy['id']=(string)Str::uuid();$copy['children'][0]['id']=(string)Str::uuid();
+    array_splice($document['nodes'],1,0,[$copy]);
+    $document=$save($document,2);
+    expect($document['nodes'][1])->toEqual($copy)
+        ->and(Component::where('project_id',$this->project->id)->count())->toBe(1);
+
+    array_splice($document['nodes'],1,1);
+    $document['nodes'][1]['children'][]=$copy;
+    $document=$save($document,3);
+    expect($document['nodes'][1]['children'][0])->toEqual($copy)
+        ->and($document['nodes'][0]['children'][0])->toEqual($text);
+    $this->postJson($this->url.'/preview',['document'=>$document])->assertOk()
+        ->assertJsonPath('data.preview.objects.1.content.0.data-wa-layout-node',$copy['id']);
+
+    $document['nodes'][1]['children']=[];
+    $document=$save($document,4);
+    expect($document['nodes'][1]['children'])->toBe([])
+        ->and($document['nodes'][0]['children'][0])->toEqual($text)
+        ->and(Component::where('project_id',$this->project->id)->count())->toBe(1)
+        ->and(Component::findOrFail($settingsId)->settings['base_component_id'])->toBe($source->id)
+        ->and($source->fresh()->document)->toEqual($original);
+});
+
 it('creates a separate single-page starter web once with functioning local navigation',function(){
     $this->artisan('cms:create-starter-page',['--user'=>$this->user->email])->assertSuccessful();
     $page=Page::where('user_id',$this->user->id)->where('settings->starter_page_version',1)->sole();

@@ -426,3 +426,11 @@ Pod tlačidlom Štruktúra stránky je väčší odstup (Bootstrap mb-4). Editor
 ## Synchronizácia objektového menu — 31. 10. 2026
 
 Samotné vrstvenie nevyriešilo skryté menu: panel už mal vybraný objekt, ale iframe nedostal stav. Príčinou bolo posielanie Alpine reaktívneho Proxy poľa `selectedIds` priamo cez postMessage, ktoré structured clone odmieta (`DataCloneError`). V stránke, layoute aj komponente sa teraz odosiela nová obyčajná kópia poľa UUID. Pridané regresné testy používajú skutočné Proxy a structuredClone; pokrývajú všetky tri editory. Výber sa tak prenesie bez obnovovania celého náhľadu a riadi zvýraznenie aj zobrazenie menu.
+
+## Kontrola všetkých akcií objektového menu — 1. 11. 2026
+
+Na požiadanie používateľa doplnené testy celej cesty od kliknutia na ikonku cez skutočný sandbox most a obsluhu správy rodiča po výsledok v editore layoutu aj stránky. Upraviť otvára správnu definíciu; na stránke používa projektové nastavenia a pri chybe zachová pracovný dokument. Presunúť otvára stav modalu, zrušenie nemení dokument a potvrdenie zachová identity aj vnorený obsah. Duplikovať vytvára nové identity celého podstromu, zachováva odkaz na rovnaký komponent. Odstrániť z objektového menu odoberá konkrétne použitie, zachová ostatné objekty aj definíciu. Overené aj odmietnutie cudzích iframe správ a chybného tokena.
+
+Nový PostgreSQL test ukladá a opätovne načítava dokument po duplikovaní, presune a odstránení; projekt má stále jediný záznam nastavení komponentu a základná definícia zostáva zachovaná. Testy bežali výhradne v izolovanej testovacej aplikácii/databáze. Produkčné dokumenty sa nemenili, oprava aplikačného kódu pri tejto kontrole nebola potrebná.
+
+Výsledok: 82 JavaScript testov a 16 súvisiacich PHP testov (164 assertions) prešlo. Autentifikované HTTPS kontroly dashboardu, priameho odkazu na stránku a API vrátili HTTP 200. Safari nebol dostupný na skutočnú vizuálnu kontrolu; test kliknutia je automatická simulácia udalosti so skutočným JavaScript mostom, nie test v prehliadači.
