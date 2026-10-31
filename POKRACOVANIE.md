@@ -418,3 +418,7 @@ Po odovzdaní sa v Safari prejavila chyba `touch(): Utime failed: Operation not 
 Oprava: vlastníctvo týchto súborov zjednotené na `www:www`, `artisan view:cache` spustený pod `www` a PHP služba reloadnutá. **Všetky ďalšie CLI kontroly, ktoré vykresľujú produkčné Blade šablóny, spúšťať pod `www`; prípadne použiť samostatný adresár kompilovanej cache.** Samostatná testovacia aplikácia má vlastnú cache a toto pravidlo sa týka produkčného webrootu.
 
 Po oprave bol priamo cez Nginx/PHP-FPM cez HTTPS s dočasnou autentifikovanou reláciou vlastníka overený `/dashboard`, priamy odkaz na ukážku a API editora stránky. Všetky vrátili HTTP 200. Dočasná kontrolná relácia bola následne odstránená. Prehliadač Safari nebol ovládaný; toto je kontrola skutočného webového servera.
+
+## Čitateľnosť rámčekov náhľadu — 31. 10. 2026
+
+Pod tlačidlom Štruktúra stránky je väčší odstup (Bootstrap mb-4). Editorové názvy/menu majú samostatné vrstvenie; vybrané objekty a vetva hlavného výberu sa zdvihnú nad susedov aj názvy rodičov. Vybraná vetva povoľuje presah názvov; pri hornom okraji iframe sa názov posunie dovnútra, aby sa neorezal. Pri zmene veľkosti sa zachová hlavný výber. Tieto vrstvy a posuny sú iba v náhľade, nemenia dokument ani HTML export. Prešlo 16 súvisiacich JavaScript testov a autentifikované HTTPS kontroly dashboardu aj API.

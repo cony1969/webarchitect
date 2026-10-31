@@ -6,15 +6,25 @@
     // The sandbox runs only this editor bridge; component JavaScript stays disabled.
     window.waLayoutPreviewScript = `(() => {
         const token = document.body.dataset.waPreviewToken;
-        let selectedIds = [];
+        let selectedIds = [], primaryId = null;
         const select = (nodeId, ids = null) => {
+            primaryId = nodeId;
             selectedIds = Array.isArray(ids) ? ids : nodeId ? [nodeId] : [];
-            for (const container of document.querySelectorAll('.wa-preview-selectable')) {
+            const objects = [...document.querySelectorAll('.wa-preview-selectable')];
+            const primary = objects.find(object=>object.dataset.waLayoutNode===nodeId);
+            for (const container of objects) {
                 const selected = selectedIds.includes(container.dataset.waLayoutNode);
                 container.classList.toggle('wa-preview-selected', selected);
+                container.classList.toggle('wa-preview-primary', container===primary);
+                container.classList.toggle('wa-preview-selection-ancestor', objects.some(object=>object!==container&&selectedIds.includes(object.dataset.waLayoutNode)&&container.contains?.(object)));
+                container.classList.toggle('wa-preview-primary-ancestor', container!==primary&&!!primary&&!!container.contains?.(primary));
                 const caption = [...container.children].find(child => child.classList.contains('wa-preview-caption'));
                 const label = caption?.tagName === 'BUTTON' ? caption : caption?.querySelector?.('.wa-preview-caption-label');
                 label?.setAttribute('aria-pressed', String(selected));
+                if(caption?.style && caption.getBoundingClientRect){
+                    caption.style.transform='';
+                    if(caption.getBoundingClientRect().top < 2)caption.style.transform='none';
+                }
             }
         };
         document.addEventListener('click', event => {
@@ -28,6 +38,7 @@
         window.addEventListener('message', event => {
             if (event.source === parent && event.data?.type === 'wa-layout-selection' && event.data.token === token) select(event.data.nodeId, event.data.nodeIds);
         });
+        window.addEventListener('resize', () => select(primaryId, selectedIds));
         select(document.body.dataset.waSelectedNode, document.body.dataset.waSelectedNodes ? JSON.parse(document.body.dataset.waSelectedNodes) : null);
     })();`;
     document.addEventListener('alpine:init', () => {

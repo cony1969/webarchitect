@@ -100,6 +100,8 @@ test('sandbox bridge synchronizes outline and caption state and only accepts the
     const caption={tagName:'BUTTON',classList:{contains:name=>name==='wa-preview-caption'},dataset:{waSelectNode:'inner'},setAttribute(name,value){this[name]=value;}};
     const container=id=>({dataset:{waLayoutNode:id},children:id==='inner'?[caption]:[],classList:{toggle(name,value){this[name]=value;}}});
     const outer=container('outer'), inner=container('inner'), parent={postMessage:(...args)=>posts.push(args)};
+    outer.contains = object => object === inner;
+    caption.style = {}; caption.getBoundingClientRect = () => ({top: caption.style.transform === 'none' ? 0 : -10});
     const bridgeContext={parent, document:{body:{dataset:{waPreviewToken:'channel',waSelectedNode:'outer'}},querySelectorAll:()=>[outer,inner],addEventListener:(type,handler)=>handlers[type]=handler},window:{addEventListener:(type,handler)=>handlers[type]=handler}};
     vm.runInNewContext(context.window.waLayoutPreviewScript,bridgeContext);
     assert.equal(outer.classList['wa-preview-selected'],true); assert.equal(caption['aria-pressed'],'false');
@@ -108,6 +110,8 @@ test('sandbox bridge synchronizes outline and caption state and only accepts the
     const message={type:'wa-layout-selection',token:'channel',nodeId:'inner'};
     handlers.message({source:{},data:message}); assert.equal(outer.classList['wa-preview-selected'],true);
     handlers.message({source:parent,data:message}); assert.equal(inner.classList['wa-preview-selected'],true); assert.equal(outer.classList['wa-preview-selected'],false); assert.equal(caption['aria-pressed'],'true');
+    assert.equal(inner.classList['wa-preview-primary'],true); assert.equal(outer.classList['wa-preview-primary-ancestor'],true); assert.equal(caption.style.transform,'none');
+    handlers.resize(); assert.equal(inner.classList['wa-preview-primary'],true);
 });
 
 test('full height toggles only the selected instance and returns an older layout to a clean state',async()=>{
