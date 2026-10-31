@@ -6,9 +6,11 @@
     // The sandbox runs only this editor bridge; component JavaScript stays disabled.
     window.waLayoutPreviewScript = `(() => {
         const token = document.body.dataset.waPreviewToken;
-        const select = nodeId => {
+        let selectedIds = [];
+        const select = (nodeId, ids = null) => {
+            selectedIds = Array.isArray(ids) ? ids : nodeId ? [nodeId] : [];
             for (const container of document.querySelectorAll('.wa-preview-selectable')) {
-                const selected = container.dataset.waLayoutNode === nodeId;
+                const selected = selectedIds.includes(container.dataset.waLayoutNode);
                 container.classList.toggle('wa-preview-selected', selected);
                 const caption = [...container.children].find(child => child.classList.contains('wa-preview-caption'));
                 const label = caption?.tagName === 'BUTTON' ? caption : caption?.querySelector?.('.wa-preview-caption-label');
@@ -21,25 +23,25 @@
             if (!caption && !object) return;
             event.preventDefault(); event.stopPropagation();
             const action = caption?.dataset.waLayoutAction;
-            parent.postMessage({ type: action ? 'wa-layout-action' : 'wa-layout-select', token, nodeId: caption ? caption.dataset.waSelectNode : object.dataset.waLayoutNode, ...(action ? { action } : {}) }, '*');
+            parent.postMessage({ type: action ? 'wa-layout-action' : 'wa-layout-select', token, nodeId: caption ? caption.dataset.waSelectNode : object.dataset.waLayoutNode, ...(action ? { action } : {}), ...(!action && (event.metaKey || event.ctrlKey) ? {additive:true} : {}) }, '*');
         }, true);
         window.addEventListener('message', event => {
-            if (event.source === parent && event.data?.type === 'wa-layout-selection' && event.data.token === token) select(event.data.nodeId);
+            if (event.source === parent && event.data?.type === 'wa-layout-selection' && event.data.token === token) select(event.data.nodeId, event.data.nodeIds);
         });
-        select(document.body.dataset.waSelectedNode);
+        select(document.body.dataset.waSelectedNode, document.body.dataset.waSelectedNodes ? JSON.parse(document.body.dataset.waSelectedNodes) : null);
     })();`;
     document.addEventListener('alpine:init', () => {
-        Alpine.store('layoutEditor', {
+        window.waCreateDesignerStore = () => ({
             drafts: {}, activeKey: null, catalog: { layouts: [], components: [] }, catalogLoaded: false, catalogPending: null, catalogError: '',
             get containers() { return this.catalog.components.filter(component => component.is_container !== false); },
             get current() { return this.activeKey ? this.drafts[this.activeKey] || null : null; },
             ensure(key, tab = {}) {
                 if (!this.drafts[key]) this.drafts[key] = { id: tab.layoutId || null, form: { name: tab.title || 'Nový layout', document: empty() }, revision: 1,
                     baseline: '', loaded: !tab.layoutId, loading: false, saving: false, shared: false, error: '', notice: '', previewError: '', preview: '',
-                    previewToken: crypto.randomUUID(), selectedId: null, componentId: '', sequence: 0, timer: null, reloadOpen: false, move: null };
+                    previewToken: crypto.randomUUID(), selectedIds: [], selectedId: null, componentId: '', sequence: 0, timer: null, reloadOpen: false, move: null };
                 const state = this.drafts[key];
                 if (!state.baseline) state.baseline = JSON.stringify(state.form);
-                if (!state.preview) state.preview = window.waComponentPreview({ objects: [], css: '', js: '' }, { nestedContainers: true, selectionToken: state.previewToken, selectedId: state.selectedId });
+                if (!state.preview) state.preview = window.waComponentPreview({ objects: [], css: '', js: '' }, { nestedContainers: true, selectionToken: state.previewToken, selectedId: state.selectedId, selectedIds: state.selectedIds });
                 return state;
             },
             dirty(key) { const state = this.drafts[key]; return !!state && JSON.stringify(state.form) !== state.baseline; },
@@ -80,7 +82,9 @@
                 state.id = data.id; state.revision = data.revision; state.shared = data.shared;
                 state.form = { name: data.name, document: clone(data.document) };
                 state.baseline = JSON.stringify(state.form); state.loaded = true; state.error = ''; state.previewError = '';
-                state.preview = window.waComponentPreview(data.preview, { nestedContainers: true, selectionToken: state.previewToken, selectedId: state.selectedId });
+                state.selectedIds = (state.selectedIds || []).filter(id=>this.find(state,id));
+                if(!this.find(state,state.selectedId))state.selectedId=state.selectedIds.at(-1)||null;
+                state.preview = window.waComponentPreview(data.preview, { nestedContainers: true, selectionToken: state.previewToken, selectedId: state.selectedId, selectedIds: state.selectedIds });
                 if (!this.find(state, state.selectedId)) state.selectedId = null;
             },
             async load(key) {
@@ -101,24 +105,26 @@
                 try {
                     const result = await this.request('/api/cms/layouts/preview', { method: 'POST', body: JSON.stringify({ document: state.form.document }) });
                     if (this.drafts[key] !== state || state.sequence !== sequence) return;
-                    state.preview = window.waComponentPreview(result.data.preview, { nestedContainers: true, selectionToken: state.previewToken, selectedId: state.selectedId }); state.previewError = '';
+                    state.preview = window.waComponentPreview(result.data.preview, { nestedContainers: true, selectionToken: state.previewToken, selectedId: state.selectedId, selectedIds: state.selectedIds }); state.previewError = '';
                 } catch (error) { if (this.drafts[key] === state && state.sequence === sequence) state.previewError = error.message; }
             },
             find(state, id) {
                 const walk = nodes => { for (const node of nodes) { if (typeof node === 'string') continue; if (node.id === id) return node; const found = walk(node.children); if (found) return found; } return null; };
                 return state ? walk(state.form.document.nodes) : null;
             },
-            select(key, id) {
+            select(key, id, additive = false) {
                 const state = this.drafts[key];
                 if (!state || key !== this.activeKey || state.loading || state.saving || !this.find(state, id)) return false;
-                state.selectedId = id;
+                const ids = state.selectedIds?.length ? [...state.selectedIds] : state.selectedId ? [state.selectedId] : [];
+                state.selectedIds = additive ? (ids.includes(id) ? ids.filter(value=>value!==id) : [...ids,id]) : [id];
+                state.selectedId = state.selectedIds.at(-1) || null;
                 emit('project-editor-focused', {});
                 return true;
             },
             previewSelected(key, message) {
                 const state = this.drafts[key];
                 if (!state || message?.type !== 'wa-layout-select' || message.token !== state.previewToken || typeof message.nodeId !== 'string') return false;
-                return this.select(key, message.nodeId);
+                return this.select(key, message.nodeId, !!message.additive);
             },
             previewAction(key, message) {
                 const state = this.drafts[key];
@@ -175,7 +181,7 @@
                 const index = move.beforeId ? destination.findIndex(node => typeof node !== 'string' && node.id === move.beforeId) : destination.length;
                 destination.splice(index, 0, source.node);
                 if (!this.structureAllowed(document)) { move.error = 'Presun by prekročil limit vnorenia layoutu.'; return; }
-                state.form.document = document; state.selectedId = move.nodeId; state.move = null; this.changed(key);
+                state.form.document = document; state.selectedId = move.nodeId; state.selectedIds = [move.nodeId]; state.move = null; this.changed(key);
             },
             duplicate(key) {
                 const state = this.drafts[key], source = this.locate(state, state?.selectedId);
@@ -186,8 +192,9 @@
                 const document = clone(state.form.document), candidate = this.locate({form: {document}}, source.node.id);
                 candidate.siblings.splice(candidate.index + 1, 0, copy);
                 if (!this.structureAllowed(document)) { state.error = 'Duplikovanie by prekročilo limit obsahu layoutu.'; return; }
-                state.form.document = document; state.selectedId = copy.id; this.changed(key);
+                state.form.document = document; state.selectedId = copy.id; state.selectedIds = [copy.id]; this.changed(key);
             },
+            selectedNodes(key) { const state = this.drafts[key]; return (state?.selectedIds?.length ? state.selectedIds : state?.selectedId ? [state.selectedId] : []).map(id=>this.find(state,id)).filter(Boolean); },
             selected(key) { const state = this.drafts[key]; return this.find(state, state?.selectedId); },
             rows(key) {
                 const state = this.drafts[key], rows = [];
@@ -202,20 +209,22 @@
                 const parent = inside ? this.selected(key) : null;
                 if (inside && parent?.type !== 'cms-component') return;
                 const node = { id: crypto.randomUUID(), type: 'cms-component', attributes: { component_id: source.id, content_target: source.content_target, full_width: false }, children: [] };
-                (parent ? parent.children : state.form.document.nodes).push(node); state.selectedId = node.id; this.changed(key);
+                (parent ? parent.children : state.form.document.nodes).push(node); state.selectedId = node.id; state.selectedIds = [node.id]; this.changed(key);
             },
             addText(key) {
                 const state = this.drafts[key], parent = this.selected(key);
                 if (!state || state.saving || parent?.type !== 'cms-component') return;
                 const node = { id: crypto.randomUUID(), type: 'p', attributes: {}, children: ['Text layoutu'] };
-                parent.children.push(node); state.selectedId = node.id; this.changed(key);
+                parent.children.push(node); state.selectedId = node.id; state.selectedIds = [node.id]; this.changed(key);
             },
             text(key) { return this.selected(key)?.children.filter(child => typeof child === 'string').join('') || ''; },
-            setText(key, value) { const node = this.selected(key); if (node?.type !== 'p') return; node.children = [value]; this.changed(key); },
+            textEditable(key) { const node = this.selected(key); return !!node && !['cms-component','input','img','br','hr'].includes(node.type) && node.children.every(child=>typeof child==='string'); },
+            setText(key, value) { const node = this.selected(key); if (!this.textEditable(key)) return; node.children = [value]; this.changed(key); },
             toggleWidth(key) { const state = this.drafts[key], node = this.selected(key); if (state?.saving || node?.type !== 'cms-component') return; node.attributes.full_width = !node.attributes.full_width; this.changed(key); },
             openComponent(key) {
                 const node = this.selected(key);
                 const component = this.catalog.components.find(item => item.id === node?.attributes.component_id);
+                if (!component && node) { emit('project-editor-focused', {}); queueMicrotask(() => document.querySelector?.('[data-designer-node-editor]')?.focus()); }
                 if (component) emit('add-new-tab', { title: component.name, mode: 'component', componentId: component.id, componentPath: component.item_path || 'cms/' + component.id + '.json' });
             },
             toggleHeight(key) {
@@ -226,10 +235,10 @@
                 this.changed(key);
             },
             remove(key) {
-                const state = this.drafts[key]; if (!state || state.saving) return;
-                const id = state.selectedId;
-                const walk = nodes => { const index = nodes.findIndex(n => typeof n !== 'string' && n.id === id); if (index >= 0) { nodes.splice(index, 1); return true; } return nodes.some(node => typeof node !== 'string' && walk(node.children)); };
-                walk(state.form.document.nodes); state.selectedId = null; this.changed(key);
+                const state = this.drafts[key]; if (!state?.loaded || state.loading || state.saving) return;
+                const ids = new Set(this.selectedNodes(key).map(node=>node.id)); if(!ids.size)return;
+                const walk = nodes => nodes.filter(node=>typeof node==='string'||!ids.has(node.id)).map(node=>{if(typeof node!=='string')node.children=walk(node.children);return node;});
+                const nodes=walk(state.form.document.nodes);state.form.document.nodes.splice(0,state.form.document.nodes.length,...nodes);state.selectedId=null;state.selectedIds=[];this.changed(key);
             },
             async save(key) {
                 const state = this.drafts[key]; if (!state?.loaded || state.loading || state.saving) return;
@@ -245,6 +254,7 @@
             },
             discard(key) { const state = this.drafts[key]; if (state) { clearTimeout(state.timer); state.sequence++; delete this.drafts[key]; } },
         });
+        Alpine.store('layoutEditor', window.waCreateDesignerStore());
         Alpine.data('waLayoutForm', (key, tab) => ({
             key, messageHandler: null,
             get store() { return this.$store.layoutEditor; },
@@ -257,12 +267,13 @@
                 };
                 window.addEventListener('message', this.messageHandler);
                 this.$watch('draft.selectedId', () => this.syncSelection());
+                this.$watch('draft.selectedIds', () => this.syncSelection());
                 this.$watch('draft.move', move => {
-                    if (move) this.$nextTick(() => document.getElementById('layout-object-move-modal')?.querySelector('select')?.focus());
+                    if (move) this.$nextTick(() => window.waFocusSelect?.(document.getElementById('layout-object-move-modal')?.querySelector('select')));
                 });
             },
             syncSelection() {
-                this.$refs.preview?.contentWindow?.postMessage({ type: 'wa-layout-selection', token: this.draft.previewToken, nodeId: this.draft.selectedId }, '*');
+                this.$refs.preview?.contentWindow?.postMessage({ type: 'wa-layout-selection', token: this.draft.previewToken, nodeId: this.draft.selectedId, nodeIds: this.draft.selectedIds }, '*');
             },
             destroy() { window.removeEventListener('message', this.messageHandler); },
         }));

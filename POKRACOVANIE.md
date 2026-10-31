@@ -1,6 +1,6 @@
 # Web Architect — pokračovanie na inom zariadení
 
-Aktualizované: **29. 10. 2026**. Stav po doplnení stabilných identít a výberu vnútorných prvkov komponentu.
+Aktualizované: **31. 10. 2026**. Stav po doplnení editora stránky, editora menu a viacnásobného výberu.
 Tento dokument je odovzdanie kontextu pre ďalšie zariadenie alebo agenta.
 Pri pokračovaní overiť aktuálny Git a databázu; údaje nižšie sú stavom k uvedenému dátumu.
 
@@ -375,3 +375,38 @@ Na inom zariadení tento skill nemusí existovať; preto sú pravidlá uvedené 
 ## Overenie výberu prvkov — 29. 10. 2026
 
 Prešlo 113 PHP testov v izolovanej databáze a 60 JavaScript testov. Nové testy: `tests/Postgres/ComponentElementIdentityTest.php`, `tests/js/componentElements.test.mjs`. Overujú úpravu vnoreného prvku bez zmeny susedov/rodiča, zachovanie identít po opätovnom otvorení aj presune medzi rodičmi, CSS/pseudo cielenie podľa UUID, zachovanie projektového overlay a izoláciu mosta náhľadu. Živé dáta sa nemenili; pri čítaní Table bolo overených 55 stabilných jedinečných identít. Blade cache obnovená, PHP služba reloadnutá. Vizuálna kontrola v Safari na tomto zariadení nebola dostupná.
+
+## Jedna stránka webu, menu a viacnásobný výber — 31. 10. 2026
+
+Používateľ poveril vykonaním bez ďalších otázok: jednoduché skladanie webu od jednej stránky, položky navigácie v modale a Cmd/Ctrl+klik s úpravou iba spoločných vlastností.
+
+### Postup v aplikácii
+
+1. Otvoriť stránku v strome projektu. Stránka má vlastný vizuálny editor, nie iba náhľad.
+2. Vybrať layout a potvrdiť Použiť layout v spoločnom modale. Zmení sa pracovný dokument stránky; predloha zostáva zachovaná. Aktuálny obsah sa nahrádza vedome, uloženie nastáva až tlačidlom Uložiť stránku.
+3. Vybrať obsahovú oblasť a vložiť ľubovoľný dostupný komponent alebo text. Kliknutím na text/nadpis upraviť obsah vpravo. Prvky možno presúvať, duplikovať a odstrániť existujúcim objektovým menu.
+4. Upraviť vzhľad konkrétneho použitia vpravo. Vnútorné prvky komponentu sa upravujú v projektových nastaveniach komponentu. Otvorenie z editora stránky vytvára/recykluje projektové nastavenia, nikdy neupravuje knižničný základ.
+5. Uložiť stránku. Náhľad celej stránky a Stiahnuť HTML používajú uloženú verziu. HTML je samostatný súbor s vloženým Bootstrap CSS, farbami domény, vlastnými a pseudo štýlmi; neobsahuje editorové rámy, identity ani zdrojové JS. Navigačné odkazy fungujú. Formulárový backend a verejné nasadenie sa tým nevytvárajú.
+
+Samostatná pracovná ukážka bola vytvorená pre účet dex.kralik@gmail.com: projekt **Prvý web – ukážka**, pracovná doména **prvy-web.local**, stránka **Úvod**, UUID `8f8d531c-551b-48d5-8e9b-b9c1fd5e1840`. Doména je iba záznam v CMS, DNS ani verejný web sa nemenili. Navigácia má funkčné kotvy #uvod, #o-nas, #kontakt. Ukážka nemení skoršie projekty.
+
+Priamy vstup: `https://wa.conygroup.eu/dashboard?page=8f8d531c-551b-48d5-8e9b-b9c1fd5e1840` po prihlásení otvorí príslušnú kartu a zachová ostatné. Autorizovaný HTML náhľad: `/api/cms/page-designer/{uuid}/html`; pridaním `?download=1` sa stiahne HTML.
+
+### Menu
+
+Položky menu… v editore komponentov otvorí spoločný modal. V ňom sa vyberá konkrétne menu komponentu, pridáva text/adresa, mení poradie, odstraňujú položky a nastavuje otvorenie v novej karte. Zrušiť nič nemení; Použiť položky upraví pracovný JSON, konečné uloženie je cez Uložiť zmeny. Identity a existujúce štýly položiek sa zachovávajú. Nové položky preberajú vizuálny vzor, dostávajú vlastné identity. Zo stránky možno otvoriť menu priamo v projektovom komponente. Vizuál položiek sa následne nastavuje kliknutím alebo spoločným výberom. Povolené sú relatívne adresy, kotvy, http(s), mailto a tel; nepovolené schémy sa zamietajú aj na serveri.
+
+### Hromadné úpravy
+
+Cmd/Ctrl+klik pridáva/odoberá objekty v komponente, layoute aj stránke. Samotné označenie nemení dokument. Pravý panel ponúka prienik podporovaných vlastností; jedinečné HTML id a názvy prvkov sa hromadne nemenia. Rozdielne CSS hodnoty sú označené ako rôzne. Zmena vlastnosti sa aplikuje ako rozdiel, nie náhrada celého style/class; nesúvisiace a individuálne deklarácie/triedy aj pseudo pravidlá zostávajú. Bootstrap zmena nahrádza iba príslušnú rodinu utilít na každom prvku. V layoute/stránke sú vlastnosti konkrétneho použitia uložené v `instance_classes` a `instance_style`; renderer ich aplikuje na jediný koreň definície. Vlastnosti vyžadujúce spoločný typ/koreň sa pri nekompatibilnom výbere neponúkajú.
+
+### Technické body
+
+- `PageDesigner.php`, `PageDesignerController.php` a `/api/cms/page-designer/{id}`: načítanie, neukladajúci náhľad/layout, uloženie s revíziou, otvorenie projektových nastavení a export. Kontrola vlastníka, projektových hraníc, limitov a transakcií zostáva zachovaná.
+- `StaticPage.php`: HTML export bez JS, izolácia CSP a validácia URL. Verejné publikovanie mimo autentifikovaného náhľadu zatiaľ nie je implementované.
+- `public/js/layout-editor.js` poskytuje spoločnú továreň návrhového editora; `page-preview.js` ju používa pre stránky. Rozpracovaná stránka sa pri prepínaní kariet neprepisuje. Podporuje ochranu pri zatvorení/obnovení a revízne konflikty.
+- `component-bulk.js`, `component-menu.js`, `designer-tools.js` dopĺňajú spoločné vlastnosti a menu. Mosty iframe kontrolujú okno, nepriehľadný origin a token; zdrojové skripty ani formuláre sa v editore nespúšťajú.
+- `designer-select.js`: spoločný Select2 adaptér pre nové polia vrátane modalov, prvý písaný znak/diakritika, zachovanie skratiek a fokus. Spoločný modal obchádza skryté Select2 podklady pri Tab navigácii a rešpektuje spracovanie Escape.
+- Opakovateľný príkaz `cms:create-starter-page --user=EMAIL` vytvorí ukážku raz a neskôr ju neprepisuje. Pred prvým živým zápisom vznikla súkromná záloha `/home/cony/.local/state/wa-page-designer-20261031/before.dump`.
+
+Overenie: celá izolovaná PHP sada 119 testov a JavaScript sada 76 testov; nové scenáre pokrývajú stránku, export, vlastníctvo, projektové nastavenia, menu, zmiešané hromadné CSS/pseudo/Bootstrap úpravy a klávesnicu Select2. Uložená živá ukážka bola overená čítaním a exportom vrátane všetkých troch navigačných cieľov. Blade rozhranie bolo vykreslené a syntax 801 Alpine výrazov overená bez chyby. Safari nebol v tomto serverovom chate dostupný; reálne klikacie vizuálne overenie v ňom nebolo vykonané.

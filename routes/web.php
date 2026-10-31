@@ -28,6 +28,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/cms/layouts/{id}', [\App\Http\Controllers\Cms\LayoutEditorController::class, 'show'])->whereUuid('id');
     Route::post('/api/cms/layouts', [\App\Http\Controllers\Cms\LayoutEditorController::class, 'save']);
     Route::put('/api/cms/layouts/{id}', [\App\Http\Controllers\Cms\LayoutEditorController::class, 'save'])->whereUuid('id');
+    Route::get('/api/cms/page-designer/{id}', [\App\Http\Controllers\Cms\PageDesignerController::class, 'show'])->whereUuid('id');
+    Route::put('/api/cms/page-designer/{id}', [\App\Http\Controllers\Cms\PageDesignerController::class, 'save'])->whereUuid('id');
+    Route::post('/api/cms/page-designer/{id}/preview', [\App\Http\Controllers\Cms\PageDesignerController::class, 'preview'])->whereUuid('id');
+    Route::post('/api/cms/page-designer/{id}/layout', [\App\Http\Controllers\Cms\PageDesignerController::class, 'layout'])->whereUuid('id');
+    Route::post('/api/cms/page-designer/{id}/component', [\App\Http\Controllers\Cms\PageDesignerController::class, 'component'])->whereUuid('id');
+    Route::get('/api/cms/page-designer/{id}/html', [\App\Http\Controllers\Cms\PageDesignerController::class, 'html'])->whereUuid('id');
     Route::get('/api/cms/component-placement/options', [ComponentPlacementController::class, 'options']);
     Route::post('/api/cms/component-placement', [ComponentPlacementController::class, 'insert']);
     Route::get('/api/cms/page-composition/{id}', [ComponentPlacementController::class, 'show'])->whereUuid('id');

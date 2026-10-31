@@ -119,15 +119,17 @@
 
     <template x-teleport="body"><div><x-ui.modal show="pendingClose !== null" title="'Zavrieť kartu'" submit="finishClose(pendingClose)" submit-label="Zahodiť zmeny a zavrieť" :danger="true" cancel="pendingClose = null" modal-id="canvas-close-modal"><p>Táto karta obsahuje neuložené zmeny. Chcete ich zahodiť?</p></x-ui.modal></div></template>
     <template x-teleport="body"><div>
-        <x-ui.modal show="!!layouts.current?.move" title="'Presunúť objekt v layoute'" submit="layouts.applyMove(layouts.activeKey)" submit-label="Presunúť" cancel="layouts.current.move = null" busy="!!layouts.current?.saving" modal-id="layout-object-move-modal">
-            <template x-if="layouts.current?.move"><div>
-                <p class="wa-project-message is-error" x-show="layouts.current.move.error" x-text="layouts.current.move.error"></p>
-                <label class="wa-project-field">Cieľová oblasť<select x-model="layouts.current.move.targetId" @change="layouts.current.move.beforeId = ''; layouts.current.move.error = ''"><template x-for="target in layouts.moveTargets(layouts.activeKey)" :key="target.id"><option :value="target.id" x-text="target.label"></option></template></select></label>
-                <label class="wa-project-field mt-3">Pozícia<select x-model="layouts.current.move.beforeId"><option value="">Na koniec oblasti</option><template x-for="position in layouts.movePositions(layouts.activeKey)" :key="position.id"><option :value="position.id" x-text="position.label"></option></template></select></label>
+        <x-ui.modal show="!!designer.current?.move" title="'Presunúť objekt v layoute'" submit="designer.applyMove(designer.activeKey)" submit-label="Presunúť" cancel="designer.current.move = null" busy="!!designer.current?.saving" modal-id="layout-object-move-modal">
+            <template x-if="designer.current?.move"><div>
+                <p class="wa-project-message is-error" x-show="designer.current.move.error" x-text="designer.current.move.error"></p>
+                <label class="wa-project-field">Cieľová oblasť<select data-wa-select2 x-wa-select2="designer.current.move.targetId" x-model="designer.current.move.targetId" @change="designer.current.move.beforeId = ''; designer.current.move.error = ''"><template x-for="target in designer.moveTargets(designer.activeKey)" :key="target.id"><option :value="target.id" x-text="target.label"></option></template></select></label>
+                <label class="wa-project-field mt-3">Pozícia<select data-wa-select2 x-wa-select2="designer.current.move.beforeId" x-model="designer.current.move.beforeId"><option value="">Na koniec oblasti</option><template x-for="position in designer.movePositions(designer.activeKey)" :key="position.id"><option :value="position.id" x-text="position.label"></option></template></select></label>
             </div></template>
     </x-ui.modal>
 </div></template>
-    <template x-teleport="body"><div><x-ui.modal show="!!layouts.current?.reloadOpen" title="'Načítať uložený layout'" submit="layouts.load(layouts.activeKey)" submit-label="Načítať" :danger="true" cancel="layouts.current.reloadOpen = false" modal-id="layout-reload-modal"><p>Neuložené zmeny v tejto karte sa zahodia.</p></x-ui.modal></div></template>
+    <template x-teleport="body"><div><x-ui.modal show="!!designer.current?.reloadOpen" title="'Načítať uložený dokument'" submit="designer.load(designer.activeKey)" submit-label="Načítať" :danger="true" cancel="designer.current.reloadOpen = false" modal-id="layout-reload-modal"><p>Neuložené zmeny v tejto karte sa zahodia.</p></x-ui.modal></div></template>
+    <template x-teleport="body"><div><x-ui.modal show="!!pages.current?.layoutOpen" title="'Použiť layout stránky'" submit="pages.chooseLayout(pages.activeKey)" submit-label="Použiť layout" cancel="pages.current.layoutOpen=false" busy="!!pages.current?.loading" modal-id="page-layout-modal"><p>Vybraný layout nahradí aktuálne rozloženie a obsah tejto stránky. Spoločná predloha sa nezmení. Výsledok sa uloží až tlačidlom Uložiť stránku.</p></x-ui.modal></div></template>
+    <x-ui.component-editor.menu-modal />
     <!-- 3. INFORMAČNÝ INSPECTOR PANEL -->
     <x-ui.canvas-inspector hovered-element="hoveredElement" />
 </div>

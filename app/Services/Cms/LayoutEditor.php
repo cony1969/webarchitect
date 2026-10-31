@@ -22,7 +22,7 @@ class LayoutEditor
 
         return ['layouts' => $layouts->map(fn ($s) => $s->only(['id', 'legacy_id', 'name', 'revision']))->values()->all(),
             'revision' => $this->library->revision($user),
-            'components' => $components->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'revision' => $c->revision, 'item_path' => 'cms/'.$c->id.'.json', 'is_container' => count($c->document['nodes']) === 1 && $this->isContainer($c->document['nodes'][0]), 'content_target' => count($c->document['nodes']) === 1 && in_array($c->document['nodes'][0]['type'] ?? '', ['div', 'section', 'main', 'header', 'footer', 'nav', 'article', 'aside']) ? 'root' : null])->values()->all()];
+            'components' => $components->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'revision' => $c->revision, 'root_count' => count($c->document['nodes']), 'category' => app(ComponentLibrary::class)->editorData($c)['category'], 'project_id' => null, 'is_menu' => app(ComponentLibrary::class)->hasMenu($c), 'item_path' => 'cms/'.$c->id.'.json', 'is_container' => count($c->document['nodes']) === 1 && $this->isContainer($c->document['nodes'][0]), 'content_target' => count($c->document['nodes']) === 1 && in_array($c->document['nodes'][0]['type'] ?? '', ['div', 'section', 'main', 'header', 'footer', 'nav', 'article', 'aside']) ? 'root' : null])->values()->all()];
     }
 
     private function isContainer(mixed $node): bool

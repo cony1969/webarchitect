@@ -131,9 +131,9 @@
         grow: 'flex grow', shrink: 'flex shrink', order: 'order', 'text-align': 'text align alignment', 'font-size': 'font size typography', 'font-weight': 'font weight typography', 'font-style': 'font style typography',
         border: 'border outline', 'border-color': 'border color', 'border-width': 'border width', rounded: 'border radius rounded', shadow: 'box shadow', overflow: 'overflow', position: 'position', float: 'float', 'user-select': 'user select',
     };
-    const visibleFields = (config, ui) => config.fields.filter(field => normalizeSearch(ui.search)
+    const visibleFields = (config, ui) => config.fields.filter(field => (!ui.bulkAllowedFields || ui.bulkAllowedFields.includes(field.id)) && (normalizeSearch(ui.search)
         ? matchesSearch(ui.search, field.label, field.id, bootstrapAliases[field.id], Object.values(field.options))
-        : field.common || ui.allFields || ui.extraFields.includes(field.id));
+        : field.common || ui.allFields || ui.extraFields.includes(field.id)));
     const cssProperties = [
         ['width', 'Šírka'], ['min-width', 'Minimálna šírka'], ['max-width', 'Maximálna šírka'],
         ['height', 'Výška'], ['min-height', 'Minimálna výška'], ['max-height', 'Maximálna výška'],
@@ -154,12 +154,12 @@
     const cssCatalog = (rows = []) => {
         const labels = new Map(cssProperties.map(property => [property.name, property.label]));
         const names = new Set([...(window.waComponentPropertyConfig?.cssProperties || []), ...labels.keys(), ...rows.map(row => row.name.trim()).filter(Boolean)]);
-        return [...names].sort((a, b) => Number(a.startsWith('-')) - Number(b.startsWith('-')) || a.localeCompare(b)).map(name => ({ name, label: labels.get(name) || name, aliases: cssAliases(name) }));
+        return [...names].filter(name => !window.waBulk || window.waBulk.cssApplies(window.Alpine?.store('componentEditor')?.current?.controls.selectedTypes || [], name)).sort((a, b) => Number(a.startsWith('-')) - Number(b.startsWith('-')) || a.localeCompare(b)).map(name => ({ name, label: labels.get(name) || name, aliases: cssAliases(name) }));
     };
     const cssMatches = (query, property) => matchesSearch(query, property.name, property.label, property.aliases);
     const cssSearchResults = (query, rows) => cssCatalog(rows).filter(property => cssMatches(query, property));
     const cssCustomProperty = value => /^--[a-zA-Z0-9_-]+$/.test(value);
-    const state = () => ({ tab: window.waSessionTabs?.get('component_properties', 'basic') || 'basic', search: '', element: { type: '', label: '', htmlId: '', title: '', name: '', placeholder: '', value: '', text: '', textEditable: false }, selectedId: null, rootIndex: 0, rootOptions: [], editable: false, breakpoint: '', extraFields: [], allFields: false, allClasses: false, classTokens: [], styleRows: [], stylesTouched: false });
+    const state = () => ({ tab: window.waSessionTabs?.get('component_properties', 'basic') || 'basic', search: '', element: { type: '', label: '', htmlId: '', title: '', name: '', placeholder: '', value: '', text: '', textEditable: false }, selectedIds: [], selectedCount: 1, selectionEmpty: false, selectedId: null, rootIndex: 0, rootOptions: [], editable: false, breakpoint: '', extraFields: [], allFields: false, allClasses: false, classTokens: [], styleRows: [], stylesTouched: false });
     const blankRow = () => ({ id: crypto.randomUUID(), name: '', value: '', pseudos: [] });
     const sync = (draft, source) => {
         const ui = draft.controls ||= state();
@@ -171,7 +171,7 @@
         else if (!ui.rootOptions.some(item => item.index === Number(ui.rootIndex)) || ui.selectedId) ui.rootIndex = ui.rootOptions[0]?.index ?? 0;
         const node = items[ui.rootIndex];
         ui.selectedId = node?.editor_id || null;
-        ui.element = { type: node?.type || '', label: attribute(node, 'editor_label'), htmlId: attribute(node, 'id'), title: attribute(node, 'title'), name: attribute(node, 'name'), placeholder: attribute(node, 'placeholder'), value: attribute(node, 'value') };
+        ui.element = { type: node?.type || '', label: attribute(node, 'editor_label'), htmlId: attribute(node, 'id'), title: attribute(node, 'title'), name: attribute(node, 'name'), placeholder: attribute(node, 'placeholder'), value: attribute(node, 'value'), href: attribute(node, 'href') };
         const children = node?.content === undefined ? [] : Array.isArray(node.content) ? node.content : [node.content];
         ui.element.textEditable = !['input', 'img', 'hr', 'br', 'cms-component'].includes(node?.type) && children.every(child => typeof child === 'string');
         ui.element.text = ui.element.textEditable ? children.join('') : '';

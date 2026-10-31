@@ -23,7 +23,7 @@ it('loads component properties and restores the existing definition for a centra
         ->assertJsonPath('data.id', $this->component->id)->assertJsonPath('data.category', 'Základné rozloženie')
         ->assertJsonPath('data.tab', 'bootstrap')->assertJsonPath('data.shared', false);
     $this->getJson('/ui/components/catalog')->assertOk()->assertJsonPath('catalog.bootstrap.0.items.0.name', $this->component->name);
-    $this->get('/dashboard')->assertOk()->assertSee('component-editor.js')->assertSee('Otvoriť JSON v Ace')->assertSee('sandbox=""', false);
+    $this->get('/dashboard')->assertOk()->assertSee('component-editor.js')->assertSee('Otvoriť JSON v Ace')->assertSee('sandbox="allow-scripts"', false);
 });
 
 it('updates the real document and library name while retaining metadata', function () {

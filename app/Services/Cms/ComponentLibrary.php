@@ -12,6 +12,15 @@ class ComponentLibrary
 {
     public function __construct(private DocumentStore $store) {}
 
+    public function hasMenu(Component $component): bool
+    {
+        $walk = function(array $nodes) use (&$walk): bool {
+            foreach($nodes as $node) if(is_array($node) && (in_array($node['type'], ['nav','ul','ol']) || $walk($node['children']))) return true;
+            return false;
+        };
+        return $walk($component->document['nodes']);
+    }
+
     public function catalog(User $user, bool $forEditor = false): array
     {
         $entries = ComponentEntry::with('component')->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $user->id))->orderBy('category_position')->orderBy('position')->get();

@@ -177,9 +177,10 @@
         get editor() { return Alpine.store('projectEditor'); },
         get pages() { return Alpine.store('pagePreview'); },
         get layouts() { return Alpine.store('layoutEditor'); },
+        get designer() { return this.pages?.current ? this.pages : this.layouts; },
         get components() { return Alpine.store('componentEditor'); },
-        dirty(id) { return this.editor.dirty(id) || this.components.dirty(id) || !!this.layouts?.dirty(id); },
-        saving(id) { return this.editor.drafts[id]?.saving || this.components.drafts[id]?.saving || this.components.drafts[id]?.placement?.saving || this.layouts?.drafts[id]?.saving; },
+        dirty(id) { return this.editor.dirty(id) || this.components.dirty(id) || !!this.layouts?.dirty(id) || !!this.pages?.dirty?.(id); },
+        saving(id) { return this.editor.drafts[id]?.saving || this.components.drafts[id]?.saving || this.components.drafts[id]?.placement?.saving || this.layouts?.drafts[id]?.saving || this.pages?.drafts[id]?.saving; },
         get currentMode() { return this.tabs.find(tab => tab.id === this.activeTab)?.mode || 'page'; },
         init() {
             if (!this.tabs.some(tab => tab.id === this.activeTab)) this.activeTab = this.tabs[0]?.id;
@@ -187,6 +188,14 @@
             this.components.activate(this.tabs.find(tab => tab.id === this.activeTab));
             this.pages.activate(this.tabs.find(tab => tab.id === this.activeTab));
             this.layouts?.activate(this.tabs.find(tab => tab.id === this.activeTab));
+            const requestedPage = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('page') : null;
+            if (requestedPage && /^[a-f0-9-]{36}$/i.test(requestedPage)) this.openPageById(requestedPage);
+        },
+        async openPageById(id) {
+            try {
+                const result=await this.pages.request('/api/cms/page-designer/'+id), page=result.data;
+                this.addTab(page.name,'page',false,null,{pageId:page.id,page:{id:page.legacy_id},project:{id:page.project_legacy_id},domain:{id:page.domain_legacy_id}});
+            } catch(error) { this.tabSaveError=error.message; }
         },
         setActiveTab(id) {
             this.activeTab = id;
@@ -250,7 +259,7 @@
         pageComposed(detail) {
             const data = detail.document;
             const tab = this.addTab(data.name, 'page', false, null, { pageId: data.id, page: { id: data.legacy_id }, project: { id: data.project_legacy_id }, domain: { id: data.domain_legacy_id } });
-            this.pages.apply(tab.id, data);
+            if (this.pages.dirty?.(tab.id)) { this.pages.drafts[tab.id].error = 'Stránka bola zmenená vložením z inej karty. Pred ďalším uložením zosúlaďte rozpracované zmeny.'; } else this.pages.load(tab.id);
         },
         layoutLoaded(detail) {
             const tab = this.tabs.find(tab => tab.id === detail.key);

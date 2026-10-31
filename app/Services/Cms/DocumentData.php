@@ -90,6 +90,9 @@ final class DocumentData
             if (array_key_exists('style_rules', $node['attributes'])) {
                 app(ComponentStyleRows::class)->normalizeRows($node['attributes']['style_rules'], true);
             }
+            foreach (['href', 'src'] as $url) {
+                if (isset($node['attributes'][$url]) && (!is_string($node['attributes'][$url]) || !StaticPage::safeUrl($node['attributes'][$url]))) $fail();
+            }
             $ids[$node['id']] = true;
             foreach ($node['children'] as $child) {
                 $walk($child, $depth + 1);

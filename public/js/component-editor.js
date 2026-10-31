@@ -44,6 +44,7 @@
             // Internal markup belongs to its component editor; layout guides mark placements only.
             if (options.nestedContainers && placementId) {
                 element.classList.add('wa-preview-selectable', containerClass ? 'wa-preview-container' : 'wa-preview-region');
+                if(options.pageDesigner && (!value.content || Array.isArray(value.content) && !value.content.length))element.classList.add('wa-preview-empty');
                 const label = containerClass ? (depth ? 'Vnorený kontajner' : 'Kontajner') + ' · .' + containerClass : (element.getAttribute('data-wa-layout-label') || type);
                 const caption = document.createElement('span');
                 caption.className = 'wa-preview-caption';
@@ -82,13 +83,19 @@
             if (!child.classList.contains('wa-preview-selectable')) child.setAttribute('data-wa-label', child.classList.contains('container') ? 'Kontajner · .container' : child.classList.contains('container-fluid') ? 'Kontajner · .container-fluid' : child.tagName.toLowerCase());
         }
         const css = (String(source.css || '') + '\n' + pseudoCss.join('\n')).replaceAll('<', '\\3c ');
-        const guides = options.nestedContainers ? '.wa-preview-region{position:relative;outline:1px dashed #0a969b;outline-offset:-1px}.wa-preview-container{position:relative;min-height:120px;outline:2px dashed #0a969b;outline-offset:-2px;padding:30px 20px 20px!important;margin-top:12px;margin-bottom:12px}.wa-preview-selectable>.wa-preview-caption{position:absolute!important;top:0!important;left:12px!important;transform:translateY(-50%);display:inline-flex!important;align-items:center;gap:5px;width:auto!important;max-width:calc(100% - 24px);min-height:0!important;height:auto!important;margin:0!important;border:0!important;border-radius:3px!important;color:#08777c!important;background:#fff!important;padding:2px 7px!important;font:12px system-ui!important;line-height:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}.wa-preview-caption-label{font:inherit!important;line-height:inherit!important;color:inherit!important;background:transparent!important;border:0!important;padding:0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.wa-layout-object-tools{display:none;align-items:center;gap:2px;flex-shrink:0}.wa-preview-selected>.wa-preview-caption .wa-layout-object-tools{display:inline-flex}.wa-layout-object-tools button{font:15px system-ui!important;line-height:20px!important;width:22px!important;height:22px!important;padding:0!important;border:0!important;border-radius:3px!important;background:transparent!important;color:inherit!important;cursor:pointer}.wa-layout-object-tools button:hover,.wa-layout-object-tools button:focus-visible{background:#ffffff30!important;outline:1px solid currentColor}.wa-layout-object-tools button[data-wa-layout-action=remove]:hover{background:#b82c35!important}.wa-preview-caption-label:focus-visible{outline:1px solid currentColor;outline-offset:-1px}.wa-preview-selectable>.wa-preview-caption:focus-visible{outline:2px solid #08777c;outline-offset:2px}.wa-preview-selectable.wa-preview-selected{outline:2px solid #08777c}.wa-preview-selectable.wa-preview-selected>.wa-preview-caption{background:#08777c!important;color:#fff!important}.wa-preview-root.wa-preview-container{min-height:200px;margin-top:0;margin-bottom:0}.wa-preview-root.wa-preview-selectable>.wa-preview-caption{transform:none}.wa-layout-preview-page{height:100vh;min-height:200px}.wa-preview-container.h-100{min-height:0;margin-top:0;margin-bottom:0}' : '';
+        let guides = options.nestedContainers ? '.wa-preview-region{position:relative;outline:1px dashed #0a969b;outline-offset:-1px}.wa-preview-container{position:relative;min-height:120px;outline:2px dashed #0a969b;outline-offset:-2px;padding:30px 20px 20px!important;margin-top:12px;margin-bottom:12px}.wa-preview-selectable>.wa-preview-caption{position:absolute!important;top:0!important;left:12px!important;transform:translateY(-50%);display:inline-flex!important;align-items:center;gap:5px;width:auto!important;max-width:calc(100% - 24px);min-height:0!important;height:auto!important;margin:0!important;border:0!important;border-radius:3px!important;color:#08777c!important;background:#fff!important;padding:2px 7px!important;font:12px system-ui!important;line-height:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}.wa-preview-caption-label{font:inherit!important;line-height:inherit!important;color:inherit!important;background:transparent!important;border:0!important;padding:0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.wa-layout-object-tools{display:none;align-items:center;gap:2px;flex-shrink:0}.wa-preview-selected>.wa-preview-caption .wa-layout-object-tools{display:inline-flex}.wa-layout-object-tools button{font:15px system-ui!important;line-height:20px!important;width:22px!important;height:22px!important;padding:0!important;border:0!important;border-radius:3px!important;background:transparent!important;color:inherit!important;cursor:pointer}.wa-layout-object-tools button:hover,.wa-layout-object-tools button:focus-visible{background:#ffffff30!important;outline:1px solid currentColor}.wa-layout-object-tools button[data-wa-layout-action=remove]:hover{background:#b82c35!important}.wa-preview-caption-label:focus-visible{outline:1px solid currentColor;outline-offset:-1px}.wa-preview-selectable>.wa-preview-caption:focus-visible{outline:2px solid #08777c;outline-offset:2px}.wa-preview-selectable.wa-preview-selected{outline:2px solid #08777c}.wa-preview-selectable.wa-preview-selected>.wa-preview-caption{background:#08777c!important;color:#fff!important}.wa-preview-root.wa-preview-container{min-height:200px;margin-top:0;margin-bottom:0}.wa-preview-root.wa-preview-selectable>.wa-preview-caption{transform:none}.wa-layout-preview-page{height:100vh;min-height:200px}.wa-preview-container.h-100{min-height:0;margin-top:0;margin-bottom:0}' : '';
+        if (options.pageDesigner) {
+            // The page canvas uses real component spacing; guides must not alter its geometry.
+            guides = guides.replace('min-height:120px;', '').replace('padding:30px 20px 20px!important;margin-top:12px;margin-bottom:12px', '')
+                .replace('.wa-preview-root.wa-preview-container{min-height:200px;margin-top:0;margin-bottom:0}', '')
+                + '.wa-preview-root{min-height:0}.wa-preview-empty{min-height:100px}';
+        }
         const previewScript = options.componentSelection ? window.waComponentPreviewScript : window.waLayoutPreviewScript;
         const interactive = options.selectionToken && typeof previewScript === 'string';
         const nonce = interactive ? crypto.randomUUID() : '';
         const scriptPolicy = interactive ? "'nonce-" + nonce + "'" : "'none'";
         const bridge = interactive ? '<script nonce="' + escape(nonce) + '">' + previewScript + '</script>' : '';
-        const bodyAttributes = interactive ? ' data-wa-preview-token="' + escape(options.selectionToken) + '" data-wa-selected-node="' + escape(options.selectedId || '') + '"' : '';
+        const bodyAttributes = interactive ? ' data-wa-preview-token="' + escape(options.selectionToken) + '" data-wa-selected-node="' + escape(options.selectedId || '') + '" data-wa-selected-nodes="' + escape(JSON.stringify(options.selectedIds || (options.selectedId ? [options.selectedId] : []))) + '"' : '';
 
         const bootstrap = location.origin + '/css/bootstrap.min.css';
         return '<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + escape("default-src 'none'; style-src 'unsafe-inline' " + bootstrap + "; img-src data:; base-uri 'none'; form-action 'none'; script-src " + scriptPolicy) + '"><link rel="stylesheet" href="' + escape(bootstrap) + '"><style>body{margin:0;padding:0;background:#fff;background-image:linear-gradient(#3bc0c31c 1px,transparent 1px),linear-gradient(90deg,#3bc0c31c 1px,transparent 1px);background-size:20px 20px} .wa-preview-root{position:relative;min-height:200px;outline:2px dashed #0a969b;outline-offset:-2px} .wa-preview-root:not(.wa-preview-container):not(.wa-custom-pseudo):empty:before{content:attr(data-wa-label);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#08777c;font:14px system-ui} ' + css + guides + (options.componentSelection ? '[data-wa-component-node]{cursor:crosshair!important}[data-wa-component-hover]{outline:1px dashed #0a969b!important;outline-offset:-1px}[data-wa-component-selected]{outline:2px solid #08777c!important;outline-offset:-2px}' : '') + '</style></head><body' + bodyAttributes + '>' + root.outerHTML + bridge + '</body></html>';
@@ -151,7 +158,7 @@
                     const normalized = pretty(source);
                     if (JSON.stringify(JSON.parse(draft.code)) !== JSON.stringify(source)) draft.code = normalized;
                     if (syncControls) window.waComponentControls.sync(draft, source);
-                    const preview = window.waComponentPreview(source, { componentSelection: true, selectionToken: draft.previewToken, selectedId: draft.controls.selectedId });
+                    const preview = window.waComponentPreview(source, { componentSelection: true, selectionToken: draft.previewToken, selectedId: draft.controls.selectedId, selectedIds: draft.controls.selectedIds });
                     if (syncMetadata) for (const field of ['name', 'slug', 'tab']) if (typeof source[field] === 'string') draft.form[field] = source[field];
                     draft.preview = preview; draft.codeError = '';
                 } catch (error) { draft.codeError = 'Neplatný JSON: ' + error.message; }
@@ -181,7 +188,7 @@
                 const source = this.parsed(draft), node = controls.elements(source).find(node => node.editor_id === draft.controls.selectedId);
                 if (!node) return;
                 const values = draft.controls.element;
-                for (const [field, name] of Object.entries({ label: 'editor_label', htmlId: 'id', title: 'title', name: 'name', placeholder: 'placeholder', value: 'value' })) controls.setAttribute(node, name, values[field]);
+                for (const [field, name] of Object.entries({ label: 'editor_label', htmlId: 'id', title: 'title', name: 'name', placeholder: 'placeholder', value: 'value', href: 'href' })) controls.setAttribute(node, name, values[field]);
                 if (values.textEditable) node.content = values.text;
                 this.writeControlSource(key, source);
                 const option = draft.controls.rootOptions.find(item => item.id === node.editor_id);
@@ -283,7 +290,7 @@
                 if (draft.codeError) { draft.view = 'json'; return; }
                 draft.saving = true; draft.error = ''; draft.errors = {}; draft.notice = '';
                 try {
-                    const result = await this.request('/ui/components/editor', { ...draft.form, component_id: draft.id, revision: draft.revision, base_revision: draft.baseRevision, as_new: false, name: draft.form.name, slug: draft.form.slug, json_content: draft.code, ...(draft.controls.editable && draft.controls.stylesTouched ? { style_node: draft.controls.selectedId, style_root: Number(draft.controls.rootIndex), style_rows: draft.controls.styleRows.map(row => ({ name: row.name, value: row.value, pseudos: row.pseudos || [] })) } : {}) });
+                    const result = await this.request('/ui/components/editor', { ...draft.form, component_id: draft.id, revision: draft.revision, base_revision: draft.baseRevision, as_new: false, name: draft.form.name, slug: draft.form.slug, json_content: draft.code, ...(draft.controls.editable && draft.controls.stylesTouched && (draft.controls.selectedCount || 1) <= 1 ? { style_node: draft.controls.selectedId, style_root: Number(draft.controls.rootIndex), style_rows: draft.controls.styleRows.map(row => ({ name: row.name, value: row.value, pseudos: row.pseudos || [] })) } : {}) });
                     this.apply(key, result.data);
                     draft.notice = 'Zmeny sú uložené.';
                     emit('component-document-saved', { key, document: result.data, asNew: false });
@@ -291,6 +298,8 @@
                 } catch (error) { draft.error = error.message; draft.errors = error.fields || {}; } finally { draft.saving = false; }
             },
         });
+        window.waBulk?.install(Alpine.store('componentEditor'));
+        window.waMenu?.install(Alpine.store('componentEditor'));
         window.addEventListener('component-document-saved', event => {
             const store = Alpine.store('componentEditor');
             for (const [key, draft] of Object.entries(store.drafts)) {
@@ -338,13 +347,14 @@
                 };
                 window.addEventListener('message', this.messageHandler);
                 this.$watch('draft.controls.selectedId', () => this.syncSelection());
+                this.$watch('draft.controls.selectedIds', () => this.syncSelection());
                 this.$watch('draft.code', () => { const ace = instances.get(this.key); if (ace && ace.getValue() !== this.draft.code) ace.setValue(this.draft.code, -1); });
                 this.$watch('draft.saving', () => instances.get(this.key)?.setReadOnly(this.draft.saving));
                 this.$watch('draft.view', () => this.$nextTick(() => { if (this.draft.view === 'json') this.openAce(); }));
                 this.$nextTick(() => { if (this.draft.view === 'json') this.openAce(); });
             },
             syncSelection() {
-                this.$refs.preview?.contentWindow?.postMessage({ type: 'wa-component-selection', token: this.draft.previewToken, nodeId: this.draft.controls.selectedId }, '*');
+                this.$refs.preview?.contentWindow?.postMessage({ type: 'wa-component-selection', token: this.draft.previewToken, nodeId: this.draft.controls.selectedId, nodeIds: this.draft.controls.selectedIds }, '*');
             },
             openAce() {
                 if (instances.has(this.key)) { instances.get(this.key).resize(); instances.get(this.key).focus(); return; }

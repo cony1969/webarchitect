@@ -3,9 +3,10 @@
 
 <div id="{{ $modalId }}" role="dialog" aria-modal="true" aria-labelledby="{{ $modalId }}-title" x-cloak
      x-show="{{ $attributes->get('show') ?? 'show' }}"
+     x-effect="if ({{ $attributes->get('show') ?? 'show' }}) $nextTick(() => { const target = $el.querySelector('[data-modal-initial], .select2-selection, input:not([disabled]):not(.select2-search__field), textarea:not([disabled])') || $el.querySelector('[data-modal-cancel]'); target?.focus(); })"
      x-transition.opacity
-     @keydown.escape.window="if ({{ $attributes->get('show') ?? 'show' }} && !({{ $busy }})) { {{ $closeAction }} }"
-     @keydown.tab="const items = [...$el.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex=\'0\']')].filter(el => el.getClientRects().length); if (items.length) { $event.preventDefault(); const current = items.indexOf(document.activeElement); items[(current + ($event.shiftKey ? -1 : 1) + items.length) % items.length].focus(); }"
+     @keydown.escape.window="if ({{ $attributes->get('show') ?? 'show' }} && !({{ $busy }}) && !$event.defaultPrevented) { {{ $closeAction }} }"
+     @keydown.tab="const items = [...$el.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]):not(.select2-hidden-accessible), textarea:not([disabled]), [tabindex=\'0\']')].filter(el => el.getClientRects().length); if (items.length) { $event.preventDefault(); const current = items.indexOf(document.activeElement); items[(current + ($event.shiftKey ? -1 : 1) + items.length) % items.length].focus(); }"
      style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); z-index: 9999;"
 >
     <!-- Absolútne poziciovanie do presného stredu obrazovky, ktoré prebije Bootstrap vplyvy -->

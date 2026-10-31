@@ -59,6 +59,14 @@ class PageComposition
                     $used[$component->id] = ['id' => $component->id, 'name' => $component->name, 'revision' => $component->revision, 'project_id' => $component->project_id];
 
                     $template = $component->document;
+                    $classes = $node['attributes']['instance_classes'] ?? '';
+                    $styles = $node['attributes']['instance_style'] ?? [];
+                    if (!is_string($classes) || strlen($classes) > 2000 || !is_array($styles) || count($styles) > 100) throw ValidationException::withMessages(['document' => 'Neplatné vlastnosti použitia komponentu.']);
+                    if (($classes !== '' || $styles) && count($template['nodes']) !== 1) throw ValidationException::withMessages(['document' => 'Tento komponent nemá jeden spoločný koreň pre úpravu vzhľadu.']);
+                    if ($classes !== '') $template['nodes'][0]['attributes']['class'] = trim(($template['nodes'][0]['attributes']['class'] ?? '').' '.$classes);
+                    $rows = [];
+                    foreach ($styles as $name => $value) $rows[] = ['name' => $name, 'value' => $value, 'pseudos' => []];
+                    foreach (app(ComponentStyleRows::class)->normalizeRows($rows) as $row) $template['nodes'][0]['attributes']['style'] = ($template['nodes'][0]['attributes']['style'] ?? '').';'.$row['name'].':'.preg_replace('/\s*!important\s*$/i','',$row['value']).' !important;';
                     $target = $node['attributes']['content_target'] ?? null;
                     $targetId = $target === 'root' && count($template['nodes']) === 1 ? ($template['nodes'][0]['id'] ?? null) : null;
                     $fullWidth = $node['attributes']['full_width'] ?? false;
@@ -115,6 +123,10 @@ class PageComposition
                     return $expanded;
                 }
                 $originalId = $node['id'];
+                if ($forEditor && !$stack) {
+                    $node['attributes']['data-wa-layout-node'] = $node['id'];
+                    $node['attributes']['data-wa-layout-label'] = $node['attributes']['editor_label'] ?? $node['type'];
+                }
                 $node['id'] = (string) Str::uuid();
                 $children = [];
                 foreach ($node['children'] as $child) {

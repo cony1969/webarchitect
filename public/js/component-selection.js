@@ -4,15 +4,18 @@
     window.waComponentPreviewScript = String.raw`(() => {
         const token = document.body.dataset.waPreviewToken;
         const nodes = () => [...document.querySelectorAll('[data-wa-component-node]')];
-        const select = id => {
-            for (const node of nodes()) node.toggleAttribute('data-wa-component-selected', node.dataset.waComponentNode === id);
+        let selected = [];
+        const select = ids => {
+            selected = Array.isArray(ids) ? ids : ids ? [ids] : [];
+            for (const node of nodes()) node.toggleAttribute('data-wa-component-selected', selected.includes(node.dataset.waComponentNode));
         };
         const pick = event => {
             event.preventDefault(); event.stopPropagation();
             const node = event.target.closest('[data-wa-component-node]');
             if (!node) return;
-            select(node.dataset.waComponentNode);
-            parent.postMessage({ type: 'wa-component-select', token, nodeId: node.dataset.waComponentNode }, '*');
+            const id = node.dataset.waComponentNode, additive = event.metaKey || event.ctrlKey;
+            select(additive ? selected.includes(id) ? selected.filter(value=>value!==id) : [...selected,id] : [id]);
+            parent.postMessage({ type: 'wa-component-select', token, nodeId: id, ...(additive ? {additive:true} : {}) }, '*');
         };
         document.addEventListener('pointerdown', pick, true);
         document.addEventListener('mousedown', event => { event.preventDefault(); event.stopPropagation(); }, true);
@@ -25,8 +28,8 @@
         }, true);
         document.addEventListener('pointerleave', () => { for (const node of nodes()) node.removeAttribute('data-wa-component-hover'); }, true);
         window.addEventListener('message', event => {
-            if (event.source === parent && event.data?.type === 'wa-component-selection' && event.data.token === token) select(event.data.nodeId);
+            if (event.source === parent && event.data?.type === 'wa-component-selection' && event.data.token === token) select(event.data.nodeIds || event.data.nodeId);
         });
-        select(document.body.dataset.waSelectedNode);
+        select(document.body.dataset.waSelectedNodes ? JSON.parse(document.body.dataset.waSelectedNodes) : document.body.dataset.waSelectedNode);
     })();`;
 })();
