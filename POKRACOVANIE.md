@@ -410,3 +410,11 @@ Cmd/Ctrl+klik pridáva/odoberá objekty v komponente, layoute aj stránke. Samot
 - Opakovateľný príkaz `cms:create-starter-page --user=EMAIL` vytvorí ukážku raz a neskôr ju neprepisuje. Pred prvým živým zápisom vznikla súkromná záloha `/home/cony/.local/state/wa-page-designer-20261031/before.dump`.
 
 Overenie: celá izolovaná PHP sada 119 testov a JavaScript sada 76 testov; nové scenáre pokrývajú stránku, export, vlastníctvo, projektové nastavenia, menu, zmiešané hromadné CSS/pseudo/Bootstrap úpravy a klávesnicu Select2. Uložená živá ukážka bola overená čítaním a exportom vrátane všetkých troch navigačných cieľov. Blade rozhranie bolo vykreslené a syntax 801 Alpine výrazov overená bez chyby. Safari nebol v tomto serverovom chate dostupný; reálne klikacie vizuálne overenie v ňom nebolo vykonané.
+
+## Prevádzková oprava 500 po nasadení — 31. 10. 2026
+
+Po odovzdaní sa v Safari prejavila chyba `touch(): Utime failed: Operation not permitted`. Príčinou boli štyri súbory v `storage/framework/views`, ktoré vytvorila kontrola renderovania dashboardu cez CLI pod účtom `cony`. PHP-FPM beží pod `www`; spoločná skupina a právo zápisu nestačia na explicitný `touch()` s časom pri rovnakej kompilovanej Blade šablóne.
+
+Oprava: vlastníctvo týchto súborov zjednotené na `www:www`, `artisan view:cache` spustený pod `www` a PHP služba reloadnutá. **Všetky ďalšie CLI kontroly, ktoré vykresľujú produkčné Blade šablóny, spúšťať pod `www`; prípadne použiť samostatný adresár kompilovanej cache.** Samostatná testovacia aplikácia má vlastnú cache a toto pravidlo sa týka produkčného webrootu.
+
+Po oprave bol priamo cez Nginx/PHP-FPM cez HTTPS s dočasnou autentifikovanou reláciou vlastníka overený `/dashboard`, priamy odkaz na ukážku a API editora stránky. Všetky vrátili HTTP 200. Dočasná kontrolná relácia bola následne odstránená. Prehliadač Safari nebol ovládaný; toto je kontrola skutočného webového servera.
