@@ -13,6 +13,6 @@
     </fieldset>
     <p x-show="!draft.form.document.nodes.length && draft.loaded" class="wa-project-message">Začnite výberom layoutu alebo vložte prvý komponent.</p>
     <p x-show="draft.previewError" class="wa-project-message is-error" role="alert" x-text="draft.previewError"></p>
-    <div class="wa-component-preview"><iframe x-ref="preview" :data-wa-preview="tab.id" @load="syncSelection()" title="Upravovaná stránka" sandbox="allow-scripts" referrerpolicy="no-referrer" :srcdoc="draft.preview"></iframe></div>
     <p class="wa-project-muted mt-2">Náhľad celej stránky a HTML export používajú poslednú uloženú verziu. Zvýraznenia a ovládacie prvky editora sa neexportujú.</p>
+    <div class="wa-component-preview"><iframe x-ref="preview" :data-wa-preview="tab.id" @load="syncSelection()" title="Upravovaná stránka" sandbox="allow-scripts" referrerpolicy="no-referrer" :srcdoc="draft.preview"></iframe></div>
 </div>

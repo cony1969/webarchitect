@@ -63,11 +63,12 @@
             <div x-show="activeTab === tab.id"
                  :id="'canvas-' + tab.id"
                  class="editor-canvas shadow-sm"
+                 :class="{ 'wa-page-designer-canvas': tab.mode === 'page' && !!tab.pageId }"
                  :style="{
                      backgroundImage: (['project', 'domain', 'import', 'component', 'layout'].includes(tab.mode) || (tab.mode === 'page' && tab.pageId)) ? 'none' : 'linear-gradient(rgba(59, 192, 195, 0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 192, 195, 0.15) 1px, transparent 1px)',
                      backgroundColor: (['project', 'domain', 'import', 'component', 'layout'].includes(tab.mode) || (tab.mode === 'page' && tab.pageId)) ? 'var(--wa-surface-base)' : '#ffffff',
                      maxWidth: (['project', 'domain', 'import', 'component', 'layout'].includes(tab.mode) || (tab.mode === 'page' && tab.pageId)) ? 'none' : '1200px',
-                     minHeight: 'calc(100vh - 190px)',
+                     minHeight: tab.mode === 'page' && tab.pageId ? '100%' : 'calc(100vh - 190px)',
                      padding: (['project', 'domain', 'import', 'component', 'layout'].includes(tab.mode) || (tab.mode === 'page' && tab.pageId)) || tab.route ? '0px' : '30px',
                      marginTop: (['project', 'domain', 'import', 'component', 'layout'].includes(tab.mode) || (tab.mode === 'page' && tab.pageId)) ? '0px' : '20px'
                  }"
