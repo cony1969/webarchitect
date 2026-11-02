@@ -1,6 +1,6 @@
 # Web Architect — pokračovanie na inom zariadení
 
-Aktualizované: **31. 10. 2026**. Stav po doplnení editora stránky, editora menu a viacnásobného výberu.
+Aktualizované: **2. 11. 2026**. Stav po doplnení editora stránky, editora menu, viacnásobného výberu a prepnutí webu na PHP 8.5.12.
 Tento dokument je odovzdanie kontextu pre ďalšie zariadenie alebo agenta.
 Pri pokračovaní overiť aktuálny Git a databázu; údaje nižšie sú stavom k uvedenému dátumu.
 
@@ -27,7 +27,7 @@ Zámerom je, aby sa výsledná stránka skladala z existujúcich komponentov a i
 | Git remote | `git@github.com:cony1969/webarchitect.git` |
 | Pracovná vetva | `codex/asus-import-preview` |
 | Posledný funkčný commit pred týmto dokumentom | `84e8a11` — Build named layouts from reusable Bootstrap components |
-| PHP na ASUS-e | `/www/server/php/84/bin/php` — pri kontrole 8.4.27 |
+| PHP tohto webu na ASUS-e | `/www/server/php/85/bin/php` — 8.5.12; PHP-FPM služba `wa-project-php` |
 | Aplikácia | Laravel 13, Blade, Alpine.js, JavaScript; PostgreSQL |
 | Bootstrap v editore | lokálne CSS 5.0.2 |
 | JSON editor / výbery / farby | lokálny Ace, Select2, Spectrum |
@@ -317,7 +317,7 @@ Testy používajú `RefreshDatabase`, preto sa **nesmú spúšťať proti produk
 Pred testovaním zosúladiť potrebné zdrojové súbory testovacej kópie s aktuálnym commitom bez prepísania jej `.env.testing`.
 
 ```sh
-ssh asus 'cd /home/cony/.local/state/wa-cms-foundation/testapp && /www/server/php/84/bin/php vendor/bin/pest -c phpunit-cms.xml --filter="StarterLayoutsTest|BootstrapContainerTest|LayoutEditorTest"'
+ssh asus 'cd /home/cony/.local/state/wa-cms-foundation/testapp && /www/server/php/85/bin/php vendor/bin/pest -c phpunit-cms.xml --filter="StarterLayoutsTest|BootstrapContainerTest|LayoutEditorTest"'
 
 ssh asus 'cd /home/cony/.local/state/wa-cms-foundation/testapp && node --test tests/js/layoutEditor.test.mjs'
 ```
@@ -330,7 +330,7 @@ To nie je tvrdenie, že bola spustená celá historická testovacia sada.
 Pri Blade zmene:
 
 ```sh
-ssh asus 'cd /www/wwwroot/wa.conygroup.eu && sudo -u www /www/server/php/84/bin/php artisan view:cache'
+ssh asus 'cd /www/wwwroot/wa.conygroup.eu && sudo -u www /www/server/php/85/bin/php artisan view:cache'
 ```
 
 Pri potrebnom obnovení PHP:
@@ -438,3 +438,11 @@ Výsledok: 82 JavaScript testov a 16 súvisiacich PHP testov (164 assertions) pr
 ## Výška náhľadu stránky — 1. 11. 2026
 
 Iframe editora stránky už nemá pevnú výšku 420 px. Plátno stránky sa roztiahne na dostupnú výšku a flex rozloženie pridelí náhľadu priestor pod nástrojmi až po spodok pracovnej plochy. Informačný text je nad náhľadom, spodné odsadenie editora je nulové. Minimálna výška 280 px zachová použiteľnosť v malom okne; dlhšie nástroje/štruktúra môžu rolovať s plátnom. Zmena je obmedzená na editor stránky. CSS má novú verziu pre obnovu cache. Blade cache obnovená pod www, dashboard a API overené cez autentifikované HTTPS (HTTP 200); vizuálne overenie v Safari nebolo dostupné.
+
+## PHP 8.5.12 — 2. 11. 2026
+
+Na priamy pokyn používateľa je web prepnutý z PHP-FPM 8.4.27 na nainštalované PHP-FPM **8.5.12**. Služba `wa-project-php` má trvalý systemd override `/etc/systemd/system/wa-project-php.service.d/90-php-version.conf`, ktorý mení iba ExecStart na `/www/server/php/85/sbin/php-fpm --nodaemonize --fpm-config /etc/wa-project/php-fpm.conf`. Konfigurácia poolu, účet www a socket `/run/wa-project-php.sock` zostávajú rovnaké. Služba bola reštartovaná a beží; Nginx nevyžadoval zmenu. Ostatné weby ani systémový predvolený príkaz `/usr/bin/php` (8.3.6) sa nemenili. Pre CLI tohto projektu používať explicitne `/www/server/php/85/bin/php`.
+
+Pred prepnutím prešiel test konfigurácie PHP-FPM, platformové požiadavky aktuálnych produkčných Composer závislostí a všetkých 120 PHP testov v izolovanej testovacej aplikácii/databáze pod PHP 8.5.12 (1197 assertions). Po prepnutí prešli autentifikované HTTPS kontroly dashboardu, priameho odkazu na stránku a API editora (HTTP 200). Composer balíky ani aplikačné dáta sa kvôli prepnutiu nemenili. Nainštalovaný starší nástroj Composer pri kontrole vypísal upozornenia na zastarané konštrukcie vo vlastnom PHAR; platformové požiadavky aplikácie splnil.
+
+Záloha pôvodnej jednotky a poolu je mimo webrootu v `/home/cony/.local/state/wa-php8512-20261102` (prístup iba root). Návrat na pôvodný runtime: odstrániť výhradne nový override `90-php-version.conf`, vykonať `systemctl daemon-reload` a `systemctl restart wa-project-php`; pôvodná jednotka stále odkazuje na PHP 8.4.27.
