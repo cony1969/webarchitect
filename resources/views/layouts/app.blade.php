@@ -8,16 +8,14 @@
         <title>{{ config('app.name', 'Laravel') }}</title>
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+        <link rel="stylesheet" href="{{ asset('css/fontawesome-solid.min.css') }}">
 
-        <!-- Alpine.js a HTMX (môžete použiť cez Vite alebo CDN pre tento test) -->
-        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-        <script src="https://unpkg.com/htmx.org@1.7.0"></script>
+        <!-- Alpine is bundled by Vite; HTMX is served locally. -->
+        <script src="{{ asset('vendor/htmx/htmx-1.7.0.min.js') }}"></script>
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        <x-cookie-assets />
     </head>
     <body class="font-sans antialiased">
         <div class="min-h-screen bg-gray-100 dark:bg-gray-900">
@@ -37,5 +35,7 @@
                 {{ $slot }}
             </main>
         </div>
+        <x-cookie-footer />
+        <x-cookie-notice />
     </body>
 </html>

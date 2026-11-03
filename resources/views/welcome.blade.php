@@ -1,14 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="sk">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name', 'Web Architect') }} - Engine</title>
     
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://bunny.net" rel="stylesheet" />
-
     <style>
         body {
             font-family: 'Figtree', sans-serif;
@@ -35,6 +31,8 @@
         }
         .main-content {
             flex: 1;
+            width: 100%;
+            min-width: 0;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -97,6 +95,7 @@
         }
         .btn-group {
             display: flex;
+            flex-wrap: wrap;
             gap: 15px;
             justify-content: center;
         }
@@ -135,6 +134,7 @@
             background: #151922;
         }
     </style>
+    <x-cookie-assets />
 </head>
 <body>
 
@@ -187,5 +187,7 @@
         &copy; {{ date('Y') }} Web Architect Engine. Vytvorené pre vizuálny vývoj.
     </footer>
 
+    <x-cookie-footer />
+    <x-cookie-notice />
 </body>
 </html>

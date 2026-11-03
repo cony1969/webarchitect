@@ -1,4 +1,4 @@
-﻿@php
+@php
     $appLayoutName = config('ui.app.layout', 'sidebar');
     $fullPath = config_path("ui/layouts/{$appLayoutName}.json");
     
@@ -17,13 +17,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ config('ui.app.appName', 'Web Architect') }} - Dashboard</title>
     
-    <!-- Spoločné skripty pre celú aplikáciu -->
-    <script defer src="https://jsdelivr.net"></script>
-    <script src="https://unpkg.com"></script>
-
     <style>
         body { margin: 0; font-family: Arial, sans-serif; background-color: #f4f5f8; }
     </style>
+    <x-cookie-assets />
 </head>
 <body>
 
@@ -32,5 +29,7 @@
         {{ $slot }}
     </x-dynamic-component>
 
+    <x-cookie-footer />
+    <x-cookie-notice />
 </body>
 </html>

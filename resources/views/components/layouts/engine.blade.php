@@ -1,4 +1,4 @@
-﻿@php
+@php
     $baseDir = '/data/d/4/d4f1af97-73d7-4842-9f8a-d4679c7e0428/pokerclub.sk/sub/war/config/ui';
     
     $uiApp = file_exists("{$baseDir}/app.json") ? json_decode(file_get_contents("{$baseDir}/app.json"), true) : [];
@@ -30,9 +30,7 @@
     
     <!-- Transparentná sivá ikona nanútená priamo cez kód (obchádza cache aj SFTP nahrávanie) -->
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAABGdBTUEAALGPC/xhBQAAAAFzUkdCAK7OHOkAAAAnUExURf///8HBwcXFxcbGxsfHx8jIyMnJycrKysvLy8zMzM3Nzc7Ozs/Pz0wS0pIAAAAMdFJOUwA3gInC09Xi6u3v9v3gXgMAAAHYSURBVDjLpZPZkoMgEEXHzbAWh0RAn///wwVbY6YyZSpXreSh6HPh9gGo1v6PAnB9AL6P8w6glA5gXGv9D8bBWhjAOOZgHMo4WA1HMI7t6ZqmXf07A1wD9mC1e8g9wD2A+WDuPWeBfWwD3AKeC+w9pM65gOfCfWDvIXWuOecC9pT7V9g9wDlM6gGeC96/ZPcAt3NuN8Z19SfZPcDn8vU9B9g7nDuMcV0uYPdA97Vd/Y17wDvgvFwNxtXf7h5yV3/fFex7wPu6fXmBfQ90T3tWwN6B7p9X7XvInWvgfV3N7XvIO9W8Z8w71bwnWb9jL+v3Sda36+bYp9m7Nfbe1X8x79vs7dr2v2b3SdawY9fullbdfzf7H7T7HmrPtnvNme6+adfeaddfed6f5b9b/Zu950Z67vWfeOePOnPeOdOeceeecee+Z9eeesfefe++f3vPne++Me+/Meceddfeedee+eedeee++eedecffeee9f3vPne++Me+/M+886be+Z86bcedecdfeedee+f+88be+cffeedecffeddeeeee3vPnfWfZP1J1veTdXPeS9Y9WfeSdc+Y86f3jHnPmHPOnHfO6XPe96Z9zp6T96Y579v6tG6OOWvO+7Y6b86eN+3Zem/OOXPeOadPed/W617W/6R57+3T9WkdczrnfU7m/K9vWp9v68fV+vG+VutzNfP6/gEXvA65e8+X9QAAAABJRU5ErkJggg==">
-
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('css/fontawesome-solid.min.css') }}">
 
     <!-- Stabilné, oficiálne načítanie AlpineJS a HTMX -->
     <script defer src="{{ asset('js/alpine.min.js') }}"></script>
@@ -42,8 +40,9 @@
     <script src="{{ asset('js/bootstrap.bundle.min.js') }}"></script>
 
     <x-ui.styles />
+    <x-cookie-assets />
 </head>
-<body>
+<body class="wa-cookie-workspace">
 
     {{-- Globálna príprava dát pre asynchrónny Blade / HTMX komponent profilu --}}
     @if(auth()->check())
@@ -97,9 +96,11 @@
         </div>
     @endif
 
-    <x-dynamic-component :component="'layouts.themes.' . ($uiApp['layout'] ?? 'sidebar')">
-        {{ $slot }}
-    </x-dynamic-component>
+    <div class="wa-cookie-workspace-content">
+        <x-dynamic-component :component="'layouts.themes.' . ($uiApp['layout'] ?? 'sidebar')">
+            {{ $slot }}
+        </x-dynamic-component>
+    </div>
     
     <!-- GLOBÁLNY BOOTSTRAP MODAL CEZ EXISTUJÚCI KOMPONENT (NA KONCI BODY) -->
     <div id="engine-global-modal-wrapper" x-data="{
@@ -131,5 +132,7 @@
         </x-ui.modal>
     </div>
 
+    <x-cookie-footer :fixed="true" />
+    <x-cookie-notice />
 </body>
 </html>

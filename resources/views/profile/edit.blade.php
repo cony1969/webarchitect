@@ -41,12 +41,13 @@
 <head>
     <meta charset="UTF-8">
     <!-- Načítanie rovnakého CSS (napr. Tailwind/Bootstrap), aké používa celá aplikácia -->
-    @vite(['resources/css/app.css', 'resources/js/app.js']) 
-    <script src="https://unpkg.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="{{ asset('js/htmx.min.js') }}"></script>
     <style>
         /* Skrytie scrollbaru, ak nie je potrebný */
         body { margin: 0; padding: 0; background: transparent !important; }
     </style>
+    <x-cookie-assets />
 </head>
 <body>
     <div style="display: flex; align-items: center; justify-content: center; min-height: 100vh; font-family: 'Figtree', sans-serif; box-sizing: border-box; padding: 20px;">
@@ -87,5 +88,7 @@
             </div>
         </div>
     </div>
+    <x-cookie-footer />
+    <x-cookie-notice />
 </body>
 </html>
