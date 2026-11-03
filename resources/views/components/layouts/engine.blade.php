@@ -1,4 +1,4 @@
-﻿@php
+@php
     $baseDir = config_path('ui');
     
     $uiApp = file_exists("{$baseDir}/app.json") ? json_decode(file_get_contents("{$baseDir}/app.json"), true) : [];
@@ -28,9 +28,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $uiApp['appName'] ?? 'Web Architect' }} - Engine</title>
     <x-ui.favicon />
-    
-<link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('assets/libs/fontawesome/css/all.min.css') }}">
 
     <script>window.waSessionTabsConfig = @js(['tabs' => session('wa.tabs.'.auth()->id(), []), 'csrf' => csrf_token()]);</script>
     <script defer src="{{ asset('js/session-tabs.js') }}?v=20261029-session1"></script>
@@ -65,8 +63,9 @@
     <x-ui.styles />
     <x-ui.theme />
     <link rel="stylesheet" href="{{ asset('css/project-editor.css') }}?v=20261029-starters3">
+    <x-cookies.assets />
 </head>
-<body>
+<body class="wa-cookie-shell">
     <div class="wa-project-message is-error m-2" role="alert" x-data="{ message: '' }" @wa-session-tabs-status.window="message = $event.detail.message" x-show="message" x-cloak>
         <span x-text="message"></span> <button type="button" @click="window.waSessionTabs.retry()">Skúsiť znova</button>
     </div>
@@ -145,5 +144,7 @@
         </x-ui.modal>
     </div>
 
+    <x-cookies.footer />
+    <x-cookies.notice />
 </body>
 </html>
