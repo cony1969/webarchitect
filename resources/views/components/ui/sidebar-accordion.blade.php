@@ -12,6 +12,15 @@
                      this.activeSection = saved || null;
                  }
              } catch (e) {}
+             if (@js($id) === 'left') {
+                 this.$watch(() => {
+                     const {componentEditor, layoutEditor, pagePreview} = this.$store;
+                     return [componentEditor.activeKey, componentEditor.current?.path,
+                         layoutEditor.activeKey, layoutEditor.current?.id, pagePreview.activeKey, pagePreview.current?.id];
+                 }, () => {
+                     if ((this.pinned || this.drawerOpen) && this.editorSection) this.openSection(this.editorSection);
+                 });
+             }
          },
          rememberSection() {
              try { window.localStorage.setItem(this.storageKey, this.activeSection || ''); } catch (e) {}

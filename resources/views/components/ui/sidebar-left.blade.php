@@ -82,7 +82,7 @@
        @wa-sidebar-open.window="if (!pinned) drawerOpen = true"
        @wa-sidebar-dismiss.window="if (!pinned) drawerOpen = false"
        @wa-sidebar-collapse.window="collapseAfterSelection()"
-       @pointerdown.window="if (!pinned && drawerOpen && !$el.contains($event.target) && !$event.target.closest('[role=dialog]')) drawerOpen = false"
+       @pointerdown.window="if (!pinned && drawerOpen && !$el.contains($event.target) && !$event.target.closest('[role=dialog], .wa-canvas-tab')) drawerOpen = false"
        @keydown.escape.window="if (!pinned && drawerOpen && !$event.defaultPrevented && !$event.target.closest('[role=dialog]')) { drawerOpen = false; $refs.rail.querySelector('[aria-expanded=true]')?.focus(); }">
     <nav class="wa-left-sidebar-rail" x-ref="rail" x-show="!pinned" x-cloak aria-label="Sekcie ľavého panela">
         @foreach(['components' => ['Komponenty', 'fa-puzzle-piece'], 'layouts' => ['Layouty', 'fa-columns'], 'projects' => ['Projekty', 'fa-folder-open']] as $section => [$label, $icon])
