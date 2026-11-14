@@ -26,11 +26,16 @@
                  return Object.keys(store.drafts).find(key => store.drafts[key].id === id) || null;
              },
 
-             togglePageStructure(page, domain, project, event) {
+             isCurrentPage(page) {
+                 const id = window.sidebarPageIds?.[page.id];
+                 return !!id && this.$store.pagePreview.current?.id === id;
+             },
+
+             togglePageStructure(page, domain, project) {
                  const expanded = !this.expandedStructures[page.id];
                  this.expandedStructures[page.id] = expanded;
                  if (expanded && this.$store.pagePreview.current?.id !== window.sidebarPageIds?.[page.id]) {
-                     this.selectPage(page, domain, project, event);
+                     this.openPage(page, domain, project);
                  }
              },
 
@@ -187,6 +192,7 @@
              selectPage(page, domain, project, e) {
                  e.stopPropagation();
                  this.openPage(page, domain, project);
+                 this.$dispatch('wa-sidebar-collapse');
              },
 
              openPage(page, domain, project) {
@@ -375,15 +381,17 @@
                             <div x-show="selectedDomain === domain.id" style="padding-left: 18px; margin-top: 2px; display: flex; flex-direction: column; gap: 4px;">
                                 <template x-for="page in domain.pages" :key="page.id">
                                     <div class="wa-tree-page-branch">
-                                      <div class="wa-tree-page-row" :style="{ background: selectedPage === page.id ? '#3b82f6' : 'var(--wa-surface-raised)' }">
+                                      <div class="wa-tree-page-row" :style="{ background: isCurrentPage(page) ? '#3b82f6' : 'var(--wa-surface-raised)' }">
                                         <button type="button" class="btn wa-sidebar-icon wa-tree-structure-toggle"
                                                 x-show="window.sidebarPageIds?.[page.id]" :aria-expanded="!!expandedStructures[page.id]"
                                                 :aria-label="'Štruktúra stránky ' + page.name" title="Štruktúra stránky"
                                                 :aria-controls="'wa-page-structure-' + page.id"
-                                                @click.stop="togglePageStructure(page, domain, project, $event)">
+                                                @click.stop="togglePageStructure(page, domain, project)">
                                             <i class="fas fa-chevron-right" aria-hidden="true"></i>
                                         </button>
-                                        <button type="button" class="wa-tree-page-open" :aria-label="'Otvoriť stránku ' + page.name" @click.stop="selectPage(page, domain, project, $event)">
+                                        <button type="button" class="wa-tree-page-open" :aria-label="'Otvoriť stránku ' + page.name"
+                                                :aria-current="isCurrentPage(page) ? 'true' : null"
+                                                @click.stop="selectPage(page, domain, project, $event)">
                                             <span aria-hidden="true">📄</span>
                                             <span class="wa-tree-name" :title="page.name" x-text="page.name"></span>
                                         </button>

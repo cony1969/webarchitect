@@ -50,7 +50,7 @@
     <script defer src="{{ asset('js/designer-select.js') }}?v=20261031-selection-clone1"></script>
     <script defer src="{{ asset('js/designer-tools.js') }}?v=20261114-object-properties1"></script>
     <link rel="stylesheet" href="{{ asset('css/designer.css') }}?v=20261101-full-height1">
-    <script defer src="{{ asset('js/component-controls.js') }}?v=20261031-selection-clone1"></script>
+    <script defer src="{{ asset('js/component-controls.js') }}?v=20261114-sidebar2"></script>
     <script defer src="{{ asset('js/box-model.js') }}?v=20261114-object-properties1"></script>
     <script defer src="{{ asset('js/alignment-controls.js') }}?v=20261028-pseudo2"></script>
     <script defer src="{{ asset('js/component-selection.js') }}?v=20261031-selection-clone1"></script>

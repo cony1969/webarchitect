@@ -1,5 +1,5 @@
 <template x-if="$store.componentEditor.current">
-    <div class="wa-project-properties wa-component-properties" x-data="waComponentProperties()" style="padding:12px 0 20px">
+    <div class="wa-project-properties wa-component-properties" x-data="waComponentProperties($store.componentEditor.current)" style="padding:12px 0 20px">
         <div class="wa-component-property-tabs"><x-ui.tabs :tabs="[['id'=>'basic','title'=>'Základné nastavenia'],['id'=>'bootstrap','title'=>'Bootstrap'],['id'=>'css','title'=>'CSS']]" active-var="ui.tab" change-handler="changePropertyTab" accessible-prefix="component-property" /></div>
         <p class="wa-bulk-note" x-show="ui.selectedCount > 1">Vybrané objekty: <strong x-text="ui.selectedCount"></strong>. Zobrazujú sa iba spoločné vlastnosti. Prázdna hodnota môže znamenať rozdielne nastavenia.</p>
         <button class="btn wa-project-secondary mb-3" type="button" x-show="store.canMenu?.(key)" @click="store.openMenu(key)">Položky menu…</button>

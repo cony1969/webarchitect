@@ -184,11 +184,12 @@
     window.waComponentControls = { tokens, roots, elements, elementEntries, ensureIdentities, attribute, setAttribute, styleRows, serializeStyles, fieldOptions, replaceField, state, blankRow, sync, normalizeSearch, matchesSearch, visibleFields, cssSearchResults, cssCatalog, cssMatches, cssCustomProperty, fullWidthClasses, isFullWidth, setFullWidth, fieldOptionLabel };
 
     document.addEventListener('alpine:init', () => {
-        Alpine.data('waComponentProperties', () => ({
+        Alpine.data('waComponentProperties', initialDraft => ({
             extraField: '',
             get store() { return this.$store.componentEditor; },
             get key() { return this.store.activeKey; },
-            get draft() { return this.store.current; },
+            // Alpine may run queued bindings while the component properties are being removed.
+            get draft() { return this.store.current || initialDraft; },
             get ui() { return this.draft.controls; },
             get config() { return window.waComponentPropertyConfig; },
             get fields() { return visibleFields(this.config, this.ui); },

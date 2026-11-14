@@ -32,6 +32,10 @@
          importContext: @js($savedImportContext),
          selectedItemKey: @js($savedImportContext['itemKey'] ?? ''),
 
+         isCurrentComponent(item) {
+             return !!item.path && this.$store.componentEditor.current?.path === item.path;
+         },
+
          slugify(value) {
              return String(value || '')
                  .toLowerCase()
@@ -100,6 +104,7 @@
                      loadFromJson: true,
                  }
              }));
+             if (!item.placeholder) this.$dispatch('wa-sidebar-collapse');
          },
 
          toggleCategory(catName, tabKey, categoryName) {
@@ -151,8 +156,14 @@
                     </button>
                     <div x-show="openCategory === tabKey + '-' + slugify(category.category)" style="padding-left:14px;display:flex;flex-direction:column;gap:4px;margin-top:2px">
                         <template x-for="item in category.items" :key="item.path || item.id">
-                            <div class="tree-item" draggable="true" :data-id="item.id" @click="selectImportTarget(tabKey, category.category, item)" @dblclick="openImportEditor(tabKey, category.category, item)" :style="{ borderColor: selectedItemKey === itemKey(tabKey, category.category, item) ? '#3bc0c3' : 'transparent' }" style="padding:5px 8px;background:var(--wa-surface-raised);color:#fff;border-radius:3px;cursor:grab;font-size:12px;border:1px solid transparent;display:flex;align-items:center;justify-content:space-between;gap:8px">
-                                <span style="display:inline-flex;align-items:center;gap:6px;min-width:0"><span aria-hidden="true" x-text="tabKey === 'native' ? '📄' : tabKey === 'bootstrap' ? '📦' : '🧩'"></span><span x-text="item.name"></span></span>
+                            <div class="tree-item wa-component-library-row" draggable="true" :data-id="item.id"
+                                 :class="{ 'is-current': isCurrentComponent(item), 'is-import-target': item.placeholder && selectedItemKey === itemKey(tabKey, category.category, item) }"
+                                 @click="item.placeholder ? selectImportTarget(tabKey, category.category, item) : openImportEditor(tabKey, category.category, item)"
+                                 @dblclick="if (item.placeholder) openImportEditor(tabKey, category.category, item)">
+                                <button type="button" class="wa-component-library-item"
+                                        :aria-current="isCurrentComponent(item) ? 'true' : null">
+                                    <span aria-hidden="true" x-text="tabKey === 'native' ? '📄' : tabKey === 'bootstrap' ? '📦' : '🧩'"></span><span x-text="item.name"></span>
+                                </button>
                                 <span style="display:inline-flex;align-items:center;gap:8px;margin-left:auto">
                                     <button type="button" class="btn wa-sidebar-icon wa-library-insert"
                                             x-show="$store.pagePreview.canInsert() && $store.pagePreview.componentForLibraryItem(item)"

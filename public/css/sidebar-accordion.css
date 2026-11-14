@@ -71,8 +71,45 @@
     background: #3bc0c317;
 }
 .wa-left-sidebar.is-unpinned .wa-left-sidebar-pin i { transform: rotate(45deg); }
+.wa-left-sidebar-rail .wa-sidebar-icon[aria-current="true"] {
+    color: #70d8d8;
+    box-shadow: inset 3px 0 #3bc0c3;
+}
 .wa-layout-library-row { display: flex; align-items: center; gap: 2px; }
 .wa-layout-library-row .wa-layout-library-item { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wa-layout-library-row .wa-layout-library-item[aria-current="true"],
+.wa-component-library-row.is-current {
+    color: #fff;
+    border-color: #3bc0c3;
+    background: #3bc0c326;
+}
+.wa-component-library-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    color: #fff;
+    background: var(--wa-surface-raised);
+    border: 1px solid transparent;
+    border-radius: 3px;
+    font-size: 12px;
+}
+.wa-component-library-row.is-import-target { border-color: #3bc0c3; }
+.wa-component-library-item {
+    display: inline-flex;
+    align-items: center;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+.wa-component-library-item:focus-visible { outline: 2px solid #3bc0c3; outline-offset: 2px; }
 .wa-left-sidebar .wa-library-insert { color: #70d8d8; flex-shrink: 0; font-size: 12px; }
 .wa-tree-page-branch { min-width: 0; }
 .wa-left-sidebar .wa-tree-structure-toggle { flex: 0 0 24px; min-width: 24px; font-size: 9px; color: inherit; }

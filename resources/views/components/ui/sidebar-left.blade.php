@@ -48,6 +48,12 @@
            pinned: true,
            drawerOpen: false,
            railSection: null,
+           get editorSection() {
+               if (this.$store.componentEditor.current) return 'components';
+               if (this.$store.layoutEditor.current) return 'layouts';
+               if (this.$store.pagePreview.current) return 'projects';
+               return null;
+           },
            pinKey: @js('wa.sidebar.left.pinned.' . auth()->id()),
            init() {
                try { this.pinned = localStorage.getItem(this.pinKey) !== 'false'; } catch {}
@@ -56,6 +62,12 @@
                this.pinned = !this.pinned;
                this.drawerOpen = false;
                try { localStorage.setItem(this.pinKey, String(this.pinned)); } catch {}
+           },
+           collapseAfterSelection() {
+               const restoreFocus = this.$el.contains(document.activeElement);
+               if (this.pinned) this.togglePin();
+               else this.drawerOpen = false;
+               if (restoreFocus) this.$nextTick(() => this.$refs.rail.querySelector('[aria-current=true]')?.focus());
            },
            toggleDrawer(section) {
                if (this.drawerOpen && this.railSection === section) {
@@ -68,13 +80,14 @@
        :class="{'is-unpinned': !pinned}"
        @wa-sidebar-open.window="if (!pinned) drawerOpen = true"
        @wa-sidebar-dismiss.window="if (!pinned) drawerOpen = false"
-       @wa-sidebar-collapse.window="if (pinned) togglePin(); else drawerOpen = false"
+       @wa-sidebar-collapse.window="collapseAfterSelection()"
        @pointerdown.window="if (!pinned && drawerOpen && !$el.contains($event.target) && !$event.target.closest('[role=dialog]')) drawerOpen = false"
        @keydown.escape.window="if (!pinned && drawerOpen && !$event.defaultPrevented && !$event.target.closest('[role=dialog]')) { drawerOpen = false; $refs.rail.querySelector('[aria-expanded=true]')?.focus(); }">
     <nav class="wa-left-sidebar-rail" x-ref="rail" x-show="!pinned" x-cloak aria-label="Sekcie ľavého panela">
         @foreach(['components' => ['Komponenty', 'fa-puzzle-piece'], 'layouts' => ['Layouty', 'fa-columns'], 'projects' => ['Projekty', 'fa-folder-open']] as $section => [$label, $icon])
             <button type="button" class="btn wa-sidebar-icon" title="{{ $label }}" aria-label="{{ $label }}"
                     aria-controls="wa-left-sidebar-panel" :aria-expanded="drawerOpen && railSection === '{{ $section }}'"
+                    :aria-current="editorSection === '{{ $section }}' ? 'true' : null"
                     @click="toggleDrawer('{{ $section }}')">
                 <i class="fas {{ $icon }}" aria-hidden="true"></i>
             </button>
