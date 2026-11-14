@@ -3,6 +3,15 @@
     const clone = value => JSON.parse(JSON.stringify(value));
     const empty = () => ({ schema_version: 1, nodes: [], css: '', js: '' });
     const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
+    const colorAnchor = (frame, rect) => {
+        if (!frame || !rect || ![rect.left, rect.top, rect.bottom].every(Number.isFinite)) return null;
+        const bounds = frame.getBoundingClientRect();
+        return {
+            left: bounds.left + frame.clientLeft + rect.left,
+            top: bounds.top + frame.clientTop + rect.top,
+            bottom: bounds.top + frame.clientTop + rect.bottom,
+        };
+    };
     // The sandbox runs only this editor bridge; component JavaScript stays disabled.
     window.waLayoutPreviewScript = `(() => {
         const token = document.body.dataset.waPreviewToken;
@@ -53,7 +62,14 @@
             if (!caption && !object) return;
             event.preventDefault(); event.stopPropagation();
             const action = caption?.dataset.waLayoutAction;
-            parent.postMessage({ type: action ? 'wa-layout-action' : 'wa-layout-select', token, nodeId: caption ? caption.dataset.waSelectNode : object.dataset.waLayoutNode, ...(action ? { action } : {}), ...(!action && (event.metaKey || event.ctrlKey) ? {additive:true} : {}) }, '*');
+            const message = {type: action ? 'wa-layout-action' : 'wa-layout-select', token, nodeId: caption ? caption.dataset.waSelectNode : object.dataset.waLayoutNode};
+            if (action) message.action = action;
+            else if (event.metaKey || event.ctrlKey) message.additive = true;
+            if (action === 'text-color' || action === 'background-color') {
+                const {left, top, bottom} = caption.getBoundingClientRect();
+                message.anchor = {left, top, bottom};
+            }
+            parent.postMessage(message, '*');
         }, true);
         window.addEventListener('message', event => {
             if (event.source === parent && event.data?.type === 'wa-layout-selection' && event.data.token === token) select(event.data.nodeId, event.data.nodeIds);
@@ -165,14 +181,14 @@
                 if (!state || message?.type !== 'wa-layout-select' || message.token !== state.previewToken || typeof message.nodeId !== 'string') return false;
                 return this.select(key, message.nodeId, !!message.additive);
             },
-            previewAction(key, message) {
+            previewAction(key, message, frame) {
                 const state = this.drafts[key];
                 if (!state?.loaded || state.loading || state.saving || message?.type !== 'wa-layout-action' || message.token !== state.previewToken) return false;
                 const color = window.waDesignerColorProperty?.(message.action);
                 if (!color && !['edit', 'move', 'duplicate', 'remove'].includes(message.action)) return false;
                 if (color && !window.waDesignerCanStyle(this, this.find(state, message.nodeId))) return false;
                 if (!this.select(key, message.nodeId)) return false;
-                if (color) emit('wa-designer-color-open', {property: color});
+                if (color) emit('wa-designer-color-open', {property: color, anchor: colorAnchor(frame, message.anchor)});
                 if (message.action === 'edit') this.openComponent(key);
                 if (message.action === 'move') this.beginMove(key);
                 if (message.action === 'duplicate') this.duplicate(key);
@@ -306,7 +322,7 @@
                 this.messageHandler = event => {
                     if (event.source !== this.$refs.preview?.contentWindow || event.origin !== 'null') return;
                     if (window.waDismissSidebarFromPreview?.(event.data, this.draft.previewToken)) return;
-                    if (event.data?.type === 'wa-layout-action') this.store.previewAction(key, event.data);
+                    if (event.data?.type === 'wa-layout-action') this.store.previewAction(key, event.data, this.$refs.preview);
                     else this.store.previewSelected(key, event.data);
                 };
                 window.addEventListener('message', this.messageHandler);

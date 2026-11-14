@@ -63,7 +63,10 @@
                         chooseText: 'Použiť', cancelText: 'Zrušiť', clearText: 'Vymazať farbu', noColorSelectedText: 'Vyberte farbu',
                         change: color => { if (color && !options.disabled()) options.set(color.getAlpha() < 1 ? color.toRgbString() : color.toHexString()); },
                         show: () => this.widget.attr('aria-expanded', 'true'),
-                        hide: () => { this.widget.attr('aria-expanded', 'false'); },
+                        hide: () => {
+                            this.widget.attr('aria-expanded', 'false');
+                            this.widget.spectrum('offset', null);
+                        },
                     });
                     const label = typeof options.label === 'function' ? options.label() : options.label;
                     this.widget.attr({ 'aria-label': label, 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
@@ -84,9 +87,25 @@
                 this.widget.attr({ 'aria-label': label, 'aria-disabled': String(options.disabled()), title: options.showValue !== false && color ? label + ': ' + color : label });
                 this.widget.spectrum('container').attr('aria-label', label);
             },
-            open() {
+            open(anchor) {
                 this.$nextTick(() => {
                     if (!this.widget || options.disabled()) return;
+                    if (anchor) {
+                        this.widget.spectrum('show');
+                        const popup = this.widget.spectrum('container')[0];
+                        const {width, height} = popup.getBoundingClientRect();
+                        const {clientWidth, clientHeight} = document.documentElement;
+                        const gap = 6;
+                        const below = anchor.bottom + gap;
+                        const above = anchor.top - height - gap;
+                        const top = below + height <= clientHeight - gap || above < gap ? below : above;
+                        this.widget.spectrum('offset', {
+                            left: window.scrollX + Math.max(gap, Math.min(anchor.left, clientWidth - width - gap)),
+                            top: window.scrollY + Math.max(gap, Math.min(top, clientHeight - height - gap)),
+                        });
+                        popup.querySelector('.sp-input')?.focus({preventScroll: true});
+                        return;
+                    }
                     this.$refs.color.scrollIntoView({block: 'nearest'});
                     this.$refs.color.focus({preventScroll: true});
                     this.widget.spectrum('show');

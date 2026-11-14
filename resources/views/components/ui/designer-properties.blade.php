@@ -19,7 +19,7 @@
                 @foreach(['color' => 'Farba textu', 'background-color' => 'Farba pozadia'] as $property => $label)
                     <div class="wa-project-field"
                          x-data="waColorPicker({get: () => colorValue('{{ $property }}') || 'transparent', set: value => setStyle('{{ $property }}', value), disabled: () => styleDisabled, showValue: false, label: @js($label)})"
-                         @wa-designer-color-open.window="if ($event.detail.property === '{{ $property }}') open()">
+                         @wa-designer-color-open.window="if ($event.detail.property === '{{ $property }}') open($event.detail.anchor)">
                         <span>{{ $label }}</span>
                         <button type="button" class="wa-color-trigger" x-ref="color" aria-label="{{ $label }}"><span aria-hidden="true">▾</span></button>
                     </div>

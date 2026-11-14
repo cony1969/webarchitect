@@ -221,7 +221,7 @@
             this.handler = event => {
                 if (event.source !== this.$refs.preview?.contentWindow || event.origin !== 'null') return;
                 if (window.waDismissSidebarFromPreview?.(event.data, this.draft.previewToken) || this.draft.cleanPreview) return;
-                if (event.data?.type === 'wa-layout-action') this.store.previewAction(key, event.data);
+                if (event.data?.type === 'wa-layout-action') this.store.previewAction(key, event.data, this.$refs.preview);
                 else this.store.previewSelected(key, event.data);
             };
             window.addEventListener('message',this.handler);this.$watch('draft.selectedIds',()=>this.syncSelection());this.$watch('draft.selectedId',()=>this.syncSelection());
