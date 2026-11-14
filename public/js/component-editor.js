@@ -74,13 +74,19 @@
                         ['move', '↕', 'Presunúť'],
                         ['duplicate', '⧉', 'Duplikovať'],
                         ['text-color', 'A', 'Farba textu'],
-                        ['background-color', '◩', 'Farba pozadia'],
+                        ['background-color', '', 'Farba pozadia'],
                         ['remove', '×', 'Odstrániť'],
                     ];
                     for (const [action, icon, title] of actions) {
                         const button = document.createElement('button');
                         button.setAttribute('type', 'button'); button.setAttribute('data-wa-layout-action', action); button.setAttribute('data-wa-select-node', placementId);
                         button.setAttribute('title', title); button.setAttribute('aria-label', title + ': ' + label); button.textContent = icon;
+                        if (action === 'text-color' || action === 'background-color') {
+                            const swatch = document.createElement('span');
+                            swatch.className = 'wa-preview-color-swatch';
+                            swatch.setAttribute('aria-hidden', 'true');
+                            button.append(swatch);
+                        }
                         tools.append(button);
                     }
                     caption.append(tools);
@@ -103,6 +109,21 @@
         const css = (String(source.css || '') + '\n' + pseudoCss.join('\n')).replaceAll('<', '\\3c ');
         let guides = options.nestedContainers ? '.wa-preview-region{position:relative;outline:1px dashed #0a969b;outline-offset:-1px}.wa-preview-container{position:relative;min-height:120px;outline:2px dashed #0a969b;outline-offset:-2px;padding:30px 20px 20px!important;margin-top:12px;margin-bottom:12px}.wa-preview-selectable>.wa-preview-caption{position:absolute!important;top:0!important;left:12px!important;transform:translateY(-50%);display:inline-flex!important;align-items:center;gap:5px;width:auto!important;max-width:calc(100% - 24px);min-height:0!important;height:auto!important;margin:0!important;border:0!important;border-radius:3px!important;color:#08777c!important;background:#fff!important;padding:2px 7px!important;font:12px system-ui!important;line-height:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}.wa-preview-caption-label{font:inherit!important;line-height:inherit!important;color:inherit!important;background:transparent!important;border:0!important;padding:0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.wa-layout-object-tools{display:none;align-items:center;gap:2px;flex-shrink:0}.wa-preview-selected>.wa-preview-caption .wa-layout-object-tools{display:inline-flex}.wa-layout-object-tools button{font:15px system-ui!important;line-height:20px!important;width:22px!important;height:22px!important;padding:0!important;border:0!important;border-radius:3px!important;background:transparent!important;color:inherit!important;cursor:pointer}.wa-layout-object-tools button:hover,.wa-layout-object-tools button:focus-visible{background:#ffffff30!important;outline:1px solid currentColor}.wa-layout-object-tools button[data-wa-layout-action=remove]:hover{background:#b82c35!important}.wa-preview-caption-label:focus-visible{outline:1px solid currentColor;outline-offset:-1px}.wa-preview-selectable>.wa-preview-caption:focus-visible{outline:2px solid #08777c;outline-offset:2px}.wa-preview-selectable.wa-preview-selected{outline:2px solid #08777c}.wa-preview-selectable.wa-preview-selected>.wa-preview-caption{background:#08777c!important;color:#fff!important}.wa-preview-root.wa-preview-container{min-height:200px;margin-top:0;margin-bottom:0}.wa-preview-root.wa-preview-selectable>.wa-preview-caption{transform:none}.wa-layout-preview-page{height:100vh;min-height:200px}.wa-preview-container.h-100{min-height:0;margin-top:0;margin-bottom:0}' : '';
         if (options.nestedContainers) guides += '.wa-preview-selectable>.wa-preview-caption{z-index:10!important}.wa-preview-selection-ancestor{z-index:9998!important;overflow:visible!important}.wa-preview-selectable.wa-preview-selected{z-index:10000!important;overflow:visible!important}.wa-preview-primary-ancestor{z-index:10001!important;overflow:visible!important}.wa-preview-selectable.wa-preview-primary{z-index:10002!important}.wa-preview-selected>.wa-preview-caption{z-index:11!important}.wa-preview-primary>.wa-preview-caption{z-index:12!important}';
+        if (options.nestedContainers) guides += `
+            .wa-layout-object-tools button:is([data-wa-layout-action=text-color], [data-wa-layout-action=background-color]) {
+                display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 13px !important;
+            }
+            .wa-layout-object-tools .wa-preview-color-swatch {
+                display: block; box-sizing: border-box; width: 14px; height: 14px;
+                border: 1px solid #fff; border-radius: 2px;
+                background: conic-gradient(#b8bec0 25%, #fff 0 50%, #b8bec0 0 75%, #fff 0) 0 0 / 6px 6px;
+                position: relative; overflow: hidden;
+            }
+            .wa-layout-object-tools .wa-preview-color-swatch::after {
+                content: ''; position: absolute; inset: 0; background: var(--wa-preview-color, transparent);
+            }
+            .wa-layout-object-tools button[data-wa-layout-action=text-color] .wa-preview-color-swatch { height: 5px; }
+        `;
         if (options.pageDesigner) {
             // The page canvas uses real component spacing; guides must not alter its geometry.
             guides = guides.replace('min-height:120px;', '').replace('padding:30px 20px 20px!important;margin-top:12px;margin-bottom:12px', '')

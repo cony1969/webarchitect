@@ -53,7 +53,14 @@
                 const label = caption?.tagName === 'BUTTON' ? caption : caption?.querySelector?.('.wa-preview-caption-label');
                 label?.setAttribute('aria-pressed', String(selected));
                 positionCaption(caption, selected);
-                if (selected && caption) selectedCaptions.push(caption);
+                if (selected && caption) {
+                    selectedCaptions.push(caption);
+                    const {color, backgroundColor} = getComputedStyle(container);
+                    caption.querySelector('[data-wa-layout-action=text-color] .wa-preview-color-swatch')
+                        ?.style.setProperty('--wa-preview-color', color);
+                    caption.querySelector('[data-wa-layout-action=background-color] .wa-preview-color-swatch')
+                        ?.style.setProperty('--wa-preview-color', backgroundColor);
+                }
             }
         };
         document.addEventListener('click', event => {
@@ -75,6 +82,7 @@
             if (event.source === parent && event.data?.type === 'wa-layout-selection' && event.data.token === token) select(event.data.nodeId, event.data.nodeIds);
         });
         window.addEventListener('resize', () => select(primaryId, selectedIds));
+        window.addEventListener('load', () => select(primaryId, selectedIds), {once: true});
         let positionFrame;
         window.addEventListener('scroll', () => {
             if (positionFrame || !selectedCaptions.length) return;

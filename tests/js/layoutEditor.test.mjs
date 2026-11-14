@@ -108,7 +108,10 @@ test('sandbox bridge synchronizes outline and caption state and only accepts the
     };
     caption.parentElement = {getBoundingClientRect: () => ({top:0,bottom:20,left:225,right:235})};
     caption.getBoundingClientRect = () => ({top: caption.style.transform === 'none' ? 0 : -10,left:237,width:132,height:26});
+    const swatchColors = {};
+    caption.querySelector = selector => ({style: {setProperty(name, value) { swatchColors[selector] = value; }}});
     const bridgeContext={parent, document:{documentElement:{clientWidth:300,clientHeight:200},body:{dataset:{waPreviewToken:'channel',waSelectedNode:'outer'}},querySelectorAll:()=>[outer,inner],addEventListener:(type,handler)=>handlers[type]=handler},window:{addEventListener:(type,handler)=>handlers[type]=handler}};
+    bridgeContext.getComputedStyle = () => ({color:'rgb(10, 20, 30)',backgroundColor:'rgba(0, 0, 0, 0)'});
     vm.runInNewContext(context.window.waLayoutPreviewScript,bridgeContext);
     assert.equal(outer.classList['wa-preview-selected'],true); assert.equal(caption['aria-pressed'],'false');
     handlers.click({target:{closest:()=>caption},preventDefault(){},stopPropagation(){}});
@@ -119,6 +122,8 @@ test('sandbox bridge synchronizes outline and caption state and only accepts the
     assert.equal(inner.classList['wa-preview-primary'],true); assert.equal(outer.classList['wa-preview-primary-ancestor'],true); assert.equal(caption.style.transform,'none');
     assert.equal(caption.style['--wa-caption-left'],'-61px');
     assert.equal(caption.style['--wa-caption-top'],'4px');
+    assert.equal(swatchColors['[data-wa-layout-action=text-color] .wa-preview-color-swatch'],'rgb(10, 20, 30)');
+    assert.equal(swatchColors['[data-wa-layout-action=background-color] .wa-preview-color-swatch'],'rgba(0, 0, 0, 0)');
     handlers.resize(); assert.equal(inner.classList['wa-preview-primary'],true);
 });
 
