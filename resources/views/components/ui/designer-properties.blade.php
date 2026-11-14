@@ -15,7 +15,20 @@
         <button x-show="canWidth" type="button" class="btn wa-project-secondary w-100 mt-2" :aria-pressed="nodes.length && nodes.every(n=>n.attributes.full_width)" @click="toggle('full_width')">↔ Celá šírka rodiča</button>
         <button x-show="canHeight" type="button" class="btn wa-project-secondary w-100 mt-2" :aria-pressed="nodes.length && nodes.every(n=>n.attributes.full_height)" @click="toggle('full_height')">↕ Celá výška rodiča</button>
         <div x-show="canStyle"><label class="wa-project-field mt-3">Spoločné doplnkové Bootstrap triedy<input type="text" :value="classes()" @change="setClasses($event.target.value)" placeholder="napr. p-3 rounded"></label>
-            <template x-for="field in [{name:'color',label:'Farba textu'},{name:'background-color',label:'Farba pozadia'},{name:'padding',label:'Vnútorné odsadenie'},{name:'margin',label:'Vonkajšie odsadenie'},{name:'border-radius',label:'Zaoblenie'},{name:'font-size',label:'Veľkosť písma'}]" :key="field.name"><label class="wa-project-field mt-3"><span x-text="field.label"></span><template x-if="['color','background-color'].includes(field.name)"><span x-data="waColorPicker({get:()=>commonStyle(field.name)||'transparent',set:value=>setStyle(field.name,value),disabled:()=>draft.loading||draft.saving||!draft.loaded,showValue:false,label:()=>field.label})"><button type="button" class="wa-color-trigger" x-ref="color" :aria-label="field.label"><span aria-hidden="true">▾</span></button></span></template><input x-show="!['color','background-color'].includes(field.name)" type="text" class="text-end" :value="commonStyle(field.name)" @change="setStyle(field.name,$event.target.value)" :placeholder="nodes.length>1?'Rôzne alebo nenastavené hodnoty':'napr. 16px'"></label></template>
+            <div class="d-flex flex-wrap gap-3 my-3">
+                @foreach(['color' => 'Farba textu', 'background-color' => 'Farba pozadia'] as $property => $label)
+                    <div class="wa-project-field"
+                         x-data="waColorPicker({get: () => colorValue('{{ $property }}') || 'transparent', set: value => setStyle('{{ $property }}', value), disabled: () => styleDisabled, showValue: false, label: @js($label)})"
+                         @wa-designer-color-open.window="if ($event.detail.property === '{{ $property }}') open()">
+                        <span>{{ $label }}</span>
+                        <button type="button" class="wa-color-trigger" x-ref="color" aria-label="{{ $label }}"><span aria-hidden="true">▾</span></button>
+                    </div>
+                @endforeach
+            </div>
+            <template x-if="canStyle"><x-ui.component-editor.box-model :designer="true" /></template>
+            <template x-for="field in [{name:'border-radius',label:'Zaoblenie'},{name:'font-size',label:'Veľkosť písma'}]" :key="field.name">
+                <label class="wa-project-field mt-3"><span x-text="field.label"></span><input type="text" class="text-end" :value="commonStyle(field.name)" @change="setStyle(field.name,$event.target.value)" :placeholder="nodes.length>1?'Rôzne alebo nenastavené hodnoty':'napr. 16px'"></label>
+            </template>
         </div>
         <p x-show="nodes.length>1" class="wa-project-muted mt-2">Mení sa iba zadaná vlastnosť. Ostatné nastavenia jednotlivých objektov zostávajú zachované.</p>
         <button x-show="node" type="button" class="btn wa-project-secondary mt-3" @click="store.beginMove(store.activeKey)">Presunúť</button>

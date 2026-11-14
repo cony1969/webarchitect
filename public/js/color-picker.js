@@ -84,6 +84,14 @@
                 this.widget.attr({ 'aria-label': label, 'aria-disabled': String(options.disabled()), title: options.showValue !== false && color ? label + ': ' + color : label });
                 this.widget.spectrum('container').attr('aria-label', label);
             },
+            open() {
+                this.$nextTick(() => {
+                    if (!this.widget || options.disabled()) return;
+                    this.$refs.color.scrollIntoView({block: 'nearest'});
+                    this.$refs.color.focus({preventScroll: true});
+                    this.widget.spectrum('show');
+                });
+            },
             destroy() { if (this.widget?.data('spectrum.id') !== undefined) this.widget.spectrum('destroy'); this.widget = null; },
         }));
     });

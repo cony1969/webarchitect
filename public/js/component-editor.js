@@ -69,7 +69,15 @@
                 if (options.selectionToken) {
                     const tools = document.createElement('span');
                     tools.className = 'wa-layout-object-tools'; tools.setAttribute('role', 'group'); tools.setAttribute('aria-label', 'Akcie objektu ' + label);
-                    for (const [action, icon, title] of [['edit', '✎', 'Upraviť'], ['move', '↕', 'Presunúť'], ['duplicate', '⧉', 'Duplikovať'], ['remove', '×', 'Odstrániť z layoutu']]) {
+                    const actions = [
+                        ['edit', '✎', 'Upraviť'],
+                        ['move', '↕', 'Presunúť'],
+                        ['duplicate', '⧉', 'Duplikovať'],
+                        ['text-color', 'A', 'Farba textu'],
+                        ['background-color', '◩', 'Farba pozadia'],
+                        ['remove', '×', 'Odstrániť'],
+                    ];
+                    for (const [action, icon, title] of actions) {
                         const button = document.createElement('button');
                         button.setAttribute('type', 'button'); button.setAttribute('data-wa-layout-action', action); button.setAttribute('data-wa-select-node', placementId);
                         button.setAttribute('title', title); button.setAttribute('aria-label', title + ': ' + label); button.textContent = icon;

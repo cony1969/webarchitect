@@ -68,6 +68,7 @@
        :class="{'is-unpinned': !pinned}"
        @wa-sidebar-open.window="if (!pinned) drawerOpen = true"
        @wa-sidebar-dismiss.window="if (!pinned) drawerOpen = false"
+       @wa-sidebar-collapse.window="if (pinned) togglePin(); else drawerOpen = false"
        @pointerdown.window="if (!pinned && drawerOpen && !$el.contains($event.target) && !$event.target.closest('[role=dialog]')) drawerOpen = false"
        @keydown.escape.window="if (!pinned && drawerOpen && !$event.defaultPrevented && !$event.target.closest('[role=dialog]')) { drawerOpen = false; $refs.rail.querySelector('[aria-expanded=true]')?.focus(); }">
     <nav class="wa-left-sidebar-rail" x-ref="rail" x-show="!pinned" x-cloak aria-label="Sekcie ľavého panela">

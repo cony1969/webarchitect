@@ -40,7 +40,7 @@
     <script defer src="{{ asset('assets/libs/select2/js/select2.full.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('assets/libs/spectrum-colorpicker2/spectrum.min.css') }}">
     <script defer src="{{ asset('assets/libs/spectrum-colorpicker2/spectrum.min.js') }}"></script>
-    <script defer src="{{ asset('js/color-picker.js') }}?v=20261028-color-button3"></script>
+    <script defer src="{{ asset('js/color-picker.js') }}?v=20261114-object-properties1"></script>
     <script defer src="{{ asset('js/project-editor.js') }}?v=20261114-builder1"></script>
     <script defer src="{{ asset('js/site-import.js') }}?v=20261028-css-select2"></script>
     <script defer src="{{ asset('assets/libs/ace/ace.js') }}"></script>
@@ -48,16 +48,16 @@
     <script defer src="{{ asset('assets/libs/ace/theme-tomorrow_night.js') }}"></script>
     <script defer src="{{ asset('js/pseudo-styles.js') }}?v=20261028-pseudo2"></script>
     <script defer src="{{ asset('js/designer-select.js') }}?v=20261031-selection-clone1"></script>
-    <script defer src="{{ asset('js/designer-tools.js') }}?v=20261031-selection-clone1"></script>
+    <script defer src="{{ asset('js/designer-tools.js') }}?v=20261114-object-properties1"></script>
     <link rel="stylesheet" href="{{ asset('css/designer.css') }}?v=20261101-full-height1">
     <script defer src="{{ asset('js/component-controls.js') }}?v=20261031-selection-clone1"></script>
-    <script defer src="{{ asset('js/box-model.js') }}?v=20261028-pseudo2"></script>
+    <script defer src="{{ asset('js/box-model.js') }}?v=20261114-object-properties1"></script>
     <script defer src="{{ asset('js/alignment-controls.js') }}?v=20261028-pseudo2"></script>
     <script defer src="{{ asset('js/component-selection.js') }}?v=20261031-selection-clone1"></script>
     <script defer src="{{ asset('js/component-bulk.js') }}?v=20261031-selection-clone1"></script>
     <script defer src="{{ asset('js/component-menu.js') }}?v=20261031-selection-clone1"></script>
-    <script defer src="{{ asset('js/component-editor.js') }}?v=20261114-preview-interaction1"></script>
-    <script defer src="{{ asset('js/layout-editor.js') }}?v=20261114-preview-interaction1"></script>
+    <script defer src="{{ asset('js/component-editor.js') }}?v=20261114-object-properties1"></script>
+    <script defer src="{{ asset('js/layout-editor.js') }}?v=20261114-object-properties1"></script>
     <script defer src="{{ asset('js/page-preview.js') }}?v=20261114-preview-interaction1"></script>
     <!-- Stabilné, oficiálne načítanie AlpineJS a HTMX -->
     <script defer src="{{ asset('js/alpine.min.js') }}"></script>

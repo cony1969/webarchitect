@@ -167,8 +167,12 @@
             },
             previewAction(key, message) {
                 const state = this.drafts[key];
-                if (!state?.loaded || state.loading || state.saving || message?.type !== 'wa-layout-action' || message.token !== state.previewToken
-                    || !['edit', 'move', 'duplicate', 'remove'].includes(message.action) || !this.select(key, message.nodeId)) return false;
+                if (!state?.loaded || state.loading || state.saving || message?.type !== 'wa-layout-action' || message.token !== state.previewToken) return false;
+                const color = window.waDesignerColorProperty?.(message.action);
+                if (!color && !['edit', 'move', 'duplicate', 'remove'].includes(message.action)) return false;
+                if (color && !window.waDesignerCanStyle(this, this.find(state, message.nodeId))) return false;
+                if (!this.select(key, message.nodeId)) return false;
+                if (color) emit('wa-designer-color-open', {property: color});
                 if (message.action === 'edit') this.openComponent(key);
                 if (message.action === 'move') this.beginMove(key);
                 if (message.action === 'duplicate') this.duplicate(key);

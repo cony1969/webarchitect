@@ -29,19 +29,37 @@
         for (const side of sides) for (const name of [`margin-${side}`, `padding-${side}`, `border-${side}-width`, `border-${side}-style`, `border-${side}-color`]) values[name] = style.getPropertyValue(name);
         return values;
     }
-    window.waBoxModel = {sides, property, normalize, important, upsert, read, hasBorderStyle};
-    document.addEventListener('alpine:init', () => Alpine.data('waBoxModelEditor', () => ({
+    function withBorderStyles(rows, entries) {
+        const defaults = [];
+        for (const [name, value] of entries) {
+            const side = /^border-(top|right|bottom|left)-width$/.exec(name)?.[1];
+            if (side && value && !/^0(?:px)?(?:\s*!important)?$/i.test(value) && !hasBorderStyle(rows, side)) {
+                defaults.push([`border-${side}-style`, 'solid']);
+            }
+        }
+        return [...entries, ...defaults];
+    }
+    window.waBoxModel = {sides, property, normalize, important, upsert, read, hasBorderStyle, withBorderStyles};
+    document.addEventListener('alpine:init', () => Alpine.data('waBoxModelEditor', options => ({
         values: {}, linked: {margin: false, padding: false, border: false}, borderSide: 'all', error: '',
         get store() { return this.$store.componentEditor; },
         get draft() { return this.store.current; },
         get controls() { return this.draft?.controls; },
-        get disabled() { return !this.draft?.loaded || this.draft.loading || this.draft.saving || !!this.draft.codeError || !this.controls?.editable; },
+        get disabled() {
+            if (options) return options.disabled();
+            return !this.draft?.loaded || this.draft.loading || this.draft.saving || !!this.draft.codeError || !this.controls?.editable;
+        },
         init() {
+            if (options) {
+                this.$watch(() => options.values(), () => this.refresh());
+                this.refresh();
+                return;
+            }
             this.$watch('$store.componentEditor.activeKey', () => { this.error = ''; this.refresh(); });
             this.$watch('draft?.controls.styleRows', () => this.refresh());
             this.refresh();
         },
-        refresh() { this.values = read(this.controls?.styleRows || []); },
+        refresh() { this.values = options ? options.values() : read(this.controls?.styleRows || []); },
         value(group, side) { return this.values[property(group, side)] || ''; },
         borderValue(kind) {
             const selected = this.borderSide === 'all' ? sides : [this.borderSide];
@@ -52,21 +70,20 @@
             if (this.disabled) return;
             try {
                 const normalized = entries.map(([name, value]) => [name, normalize(name, value)]);
-                const rows = this.controls.styleRows;
-                for (const [name, value] of normalized) upsert(rows, name, value, important(rows, name, this.controls.classTokens));
+                if (options) {
+                    options.apply(normalized);
+                } else {
+                    const rows = this.controls.styleRows;
+                    for (const [name, value] of withBorderStyles(rows, normalized)) upsert(rows, name, value, important(rows, name, this.controls.classTokens));
+                    this.store.stylesChanged(this.store.activeKey);
+                }
                 this.error = '';
-                this.store.stylesChanged(this.store.activeKey);
                 this.refresh();
             } catch (error) { this.error = error.message; }
         },
         changeEdge(group, side, input) {
             const selected = this.linked[group] ? sides : [side];
-            const entries = selected.map(edge => [property(group, edge), input]);
-            // A newly added border needs a style to become visible. Preserve an explicit 'none'.
-            if (group === 'border' && input.trim() && !/^0(?:px)?$/.test(input.trim())) {
-                for (const edge of selected) if (!this.values[`border-${edge}-style`] && !hasBorderStyle(this.controls.styleRows, edge)) entries.push([`border-${edge}-style`, 'solid']);
-            }
-            this.apply(entries);
+            this.apply(selected.map(edge => [property(group, edge), input]));
         },
         changeBorder(kind, value) { this.apply((this.borderSide === 'all' ? sides : [this.borderSide]).map(side => [`border-${side}-${kind}`, value])); },
     })));

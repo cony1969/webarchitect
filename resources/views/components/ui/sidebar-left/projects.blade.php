@@ -112,13 +112,18 @@
              },
 
              // Spracovanie dát po kliknutí na Uložiť v modale
-             handleInflow(name) {
+             async handleInflow(name) {
                  if (this.modalMode === 'page') {
-                     let proj = this.projects.find(p => p.id === this.selectedProject);
-                     if (proj) {
-                         let dom = proj.domains.find(d => d.id === this.selectedDomain);
-                         if (dom) dom.pages.push({ id: this.normalizeId('page', Date.now()), name: name });
+                     const project = this.projects.find(item => item.id === this.selectedProject);
+                     const domain = project?.domains.find(item => item.id === this.selectedDomain);
+                     if (!domain || this.saving) return;
+                     const page = {id: 'page-' + crypto.randomUUID(), name};
+                     if (!await this.saveToDb({projectId: project.id, domainId: domain.id, page})) return;
+                     if (window.sidebarPageIds?.[page.id]) {
+                         this.openPage(page, domain, project);
+                         window.dispatchEvent(new CustomEvent('wa-sidebar-collapse'));
                      }
+                     return;
                  } else if (this.modalMode === 'domain') {
                      let proj = this.projects.find(p => p.id === this.selectedProject);
                      if (proj) proj.domains.push({ id: this.normalizeId('domain', Date.now()), name: name, pages: [] });
@@ -181,6 +186,10 @@
 
              selectPage(page, domain, project, e) {
                  e.stopPropagation();
+                 this.openPage(page, domain, project);
+             },
+
+             openPage(page, domain, project) {
                  const pageId = window.sidebarPageIds?.[page.id] || null;
                  if (pageId) this.expandedStructures[page.id] = true;
                  this.selectedProject = project && project.id ? project.id : this.selectedProject;
@@ -267,21 +276,31 @@
                  });
              },
 
-             async saveToDb() {
+             async saveToDb(creation = null) {
                  if (this.saving) { this.saveAgain = true; return false; }
                  this.saving = true;
                  this.treeError = '';
-                 this.projects = this.normalizeProjects(this.projects);
-                 const submittedTree = JSON.stringify(this.projects);
                  try {
+                     const projects = this.normalizeProjects(this.projects);
+                     if (!creation) this.projects = projects;
+                     const originalTree = JSON.stringify(this.projects);
+                     if (creation) {
+                         const domain = projects.find(item => item.id === creation.projectId).domains.find(item => item.id === creation.domainId);
+                         domain.pages.push(creation.page);
+                     }
                      const response = await fetch('/api/ui/save-projects', {
                          method: 'POST',
                          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                         body: JSON.stringify({ projects: this.projects, revision: this.revision })
+                         body: JSON.stringify({ projects, revision: this.revision })
                      });
                      const data = await response.json();
                      if (!response.ok || !data.success) throw new Error(data.message || 'Uloženie sa nepodarilo.');
-                     if (this.saveAgain || JSON.stringify(this.projects) !== submittedTree) {
+                     window.sidebarPageIds = data.page_ids || window.sidebarPageIds || {};
+                     if (this.saveAgain || JSON.stringify(this.projects) !== originalTree) {
+                         if (creation) {
+                             const domain = this.projects.find(item => item.id === creation.projectId)?.domains.find(item => item.id === creation.domainId);
+                             if (domain && !domain.pages.some(item => item.id === creation.page.id)) domain.pages.push(creation.page);
+                         }
                          this.revision = data.revision;
                          this.projectIds = data.ids || this.projectIds;
                          this.domainIds = data.domain_ids || this.domainIds;
