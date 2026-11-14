@@ -5,6 +5,15 @@
     const pretty = value => JSON.stringify(value, null, 4);
     const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
+    window.waDismissSidebarFromPreview = (message, token) => {
+        if (message?.type !== 'wa-preview-pointerdown' || message.token !== token) return false;
+        emit('wa-sidebar-dismiss', {});
+        return true;
+    };
+    const previewPointerScript = `document.addEventListener('pointerdown', () => {
+        parent.postMessage({type: 'wa-preview-pointerdown', token: document.body.dataset.waPreviewToken}, '*');
+    }, true);`;
+
     // Preview documents never run component JavaScript or access the parent CMS.
     window.waComponentPreview = (source, options = {}) => {
         const root = document.createElement('main');
@@ -98,12 +107,20 @@
                 .wa-preview-selectable:hover:not(:has(.wa-preview-selectable:hover)) > .wa-preview-caption { opacity: 1; pointer-events: auto; }
             `;
         }
+        if (options.nestedContainers) guides += `
+            .wa-preview-selectable.wa-preview-selected > .wa-preview-caption {
+                left: var(--wa-caption-left, 12px) !important;
+                top: var(--wa-caption-top, 0px) !important;
+                width: max-content !important;
+                max-width: var(--wa-caption-max-width, calc(100vw - 8px));
+            }
+        `;
         if (options.cleanPreview) guides += 'body{background-image:none}';
-        const previewScript = options.componentSelection ? window.waComponentPreviewScript : window.waLayoutPreviewScript;
+        const previewScript = options.cleanPreview ? '' : options.componentSelection ? window.waComponentPreviewScript : window.waLayoutPreviewScript;
         const interactive = options.selectionToken && typeof previewScript === 'string';
         const nonce = interactive ? crypto.randomUUID() : '';
         const scriptPolicy = interactive ? "'nonce-" + nonce + "'" : "'none'";
-        const bridge = interactive ? '<script nonce="' + escape(nonce) + '">' + previewScript + '</script>' : '';
+        const bridge = interactive ? '<script nonce="' + escape(nonce) + '">' + previewPointerScript + '\n' + previewScript + '</script>' : '';
         const bodyAttributes = interactive ? ' data-wa-preview-token="' + escape(options.selectionToken) + '" data-wa-selected-node="' + escape(options.selectedId || '') + '" data-wa-selected-nodes="' + escape(JSON.stringify(options.selectedIds || (options.selectedId ? [options.selectedId] : []))) + '"' : '';
 
         const bootstrap = location.origin + '/css/bootstrap.min.css';
@@ -352,6 +369,7 @@
             init() {
                 this.messageHandler = event => {
                     if (event.source !== this.$refs.preview?.contentWindow || event.origin !== 'null') return;
+                    if (window.waDismissSidebarFromPreview(event.data, this.draft.previewToken)) return;
                     this.store.previewSelected(this.key, event.data);
                 };
                 window.addEventListener('message', this.messageHandler);

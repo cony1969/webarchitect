@@ -7,11 +7,33 @@
     window.waLayoutPreviewScript = `(() => {
         const token = document.body.dataset.waPreviewToken;
         let selectedIds = [], primaryId = null;
+        let selectedCaptions = [];
+        const positionCaption = (caption, selected) => {
+            if (!caption) return;
+            caption.style.removeProperty('--wa-caption-left');
+            caption.style.removeProperty('--wa-caption-top');
+            caption.style.removeProperty('--wa-caption-max-width');
+            const {clientWidth, clientHeight} = document.documentElement;
+            const margin = 4;
+            if (selected) caption.style.setProperty('--wa-caption-max-width', (clientWidth - 2 * margin) + 'px');
+            caption.style.transform = '';
+            if (caption.getBoundingClientRect().top < 2) caption.style.transform = 'none';
+            if (!selected) return;
+
+            const bounds = caption.getBoundingClientRect();
+            const anchor = caption.parentElement.getBoundingClientRect();
+            if (anchor.bottom <= 0 || anchor.top >= clientHeight || anchor.right <= 0 || anchor.left >= clientWidth) return;
+            const left = Math.max(margin, Math.min(bounds.left, clientWidth - bounds.width - margin));
+            const top = Math.max(margin, Math.min(bounds.top, clientHeight - bounds.height - margin));
+            caption.style.setProperty('--wa-caption-left', (12 + left - bounds.left) + 'px');
+            caption.style.setProperty('--wa-caption-top', (top - bounds.top) + 'px');
+        };
         const select = (nodeId, ids = null) => {
             primaryId = nodeId;
             selectedIds = Array.isArray(ids) ? ids : nodeId ? [nodeId] : [];
             const objects = [...document.querySelectorAll('.wa-preview-selectable')];
             const primary = objects.find(object=>object.dataset.waLayoutNode===nodeId);
+            selectedCaptions = [];
             for (const container of objects) {
                 const selected = selectedIds.includes(container.dataset.waLayoutNode);
                 container.classList.toggle('wa-preview-selected', selected);
@@ -21,10 +43,8 @@
                 const caption = [...container.children].find(child => child.classList.contains('wa-preview-caption'));
                 const label = caption?.tagName === 'BUTTON' ? caption : caption?.querySelector?.('.wa-preview-caption-label');
                 label?.setAttribute('aria-pressed', String(selected));
-                if(caption?.style && caption.getBoundingClientRect){
-                    caption.style.transform='';
-                    if(caption.getBoundingClientRect().top < 2)caption.style.transform='none';
-                }
+                positionCaption(caption, selected);
+                if (selected && caption) selectedCaptions.push(caption);
             }
         };
         document.addEventListener('click', event => {
@@ -39,6 +59,14 @@
             if (event.source === parent && event.data?.type === 'wa-layout-selection' && event.data.token === token) select(event.data.nodeId, event.data.nodeIds);
         });
         window.addEventListener('resize', () => select(primaryId, selectedIds));
+        let positionFrame;
+        window.addEventListener('scroll', () => {
+            if (positionFrame || !selectedCaptions.length) return;
+            positionFrame = requestAnimationFrame(() => {
+                positionFrame = null;
+                selectedCaptions.forEach(caption => positionCaption(caption, true));
+            });
+        }, {capture: true, passive: true});
         select(document.body.dataset.waSelectedNode, document.body.dataset.waSelectedNodes ? JSON.parse(document.body.dataset.waSelectedNodes) : null);
     })();`;
     document.addEventListener('alpine:init', () => {
@@ -273,6 +301,7 @@
             init() {
                 this.messageHandler = event => {
                     if (event.source !== this.$refs.preview?.contentWindow || event.origin !== 'null') return;
+                    if (window.waDismissSidebarFromPreview?.(event.data, this.draft.previewToken)) return;
                     if (event.data?.type === 'wa-layout-action') this.store.previewAction(key, event.data);
                     else this.store.previewSelected(key, event.data);
                 };

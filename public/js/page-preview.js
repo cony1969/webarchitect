@@ -25,7 +25,7 @@
                 nestedContainers: !draft.cleanPreview,
                 pageDesigner: true,
                 cleanPreview: draft.cleanPreview,
-                selectionToken: draft.cleanPreview ? null : draft.previewToken,
+                selectionToken: draft.previewToken,
                 selectedId: draft.selectedId,
                 selectedIds: draft.selectedIds,
             });
@@ -218,7 +218,12 @@
         };
         Alpine.store('pagePreview', store);
         Alpine.data('waPageForm', (key,id) => ({key,handler:null,get store(){return this.$store.pagePreview;},get draft(){return this.store.ensure(key,id);},init(){
-            this.handler=event=>{if(this.draft.cleanPreview||event.source!==this.$refs.preview?.contentWindow||event.origin!=='null')return;if(event.data?.type==='wa-layout-action')this.store.previewAction(key,event.data);else this.store.previewSelected(key,event.data);};
+            this.handler = event => {
+                if (event.source !== this.$refs.preview?.contentWindow || event.origin !== 'null') return;
+                if (window.waDismissSidebarFromPreview?.(event.data, this.draft.previewToken) || this.draft.cleanPreview) return;
+                if (event.data?.type === 'wa-layout-action') this.store.previewAction(key, event.data);
+                else this.store.previewSelected(key, event.data);
+            };
             window.addEventListener('message',this.handler);this.$watch('draft.selectedIds',()=>this.syncSelection());this.$watch('draft.selectedId',()=>this.syncSelection());
             this.$watch('draft.form.name', () => this.store.recordHistory(key));
         },
