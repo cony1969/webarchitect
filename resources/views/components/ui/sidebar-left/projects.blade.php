@@ -181,6 +181,8 @@
 
              selectPage(page, domain, project, e) {
                  e.stopPropagation();
+                 const pageId = window.sidebarPageIds?.[page.id] || null;
+                 if (pageId) this.expandedStructures[page.id] = true;
                  this.selectedProject = project && project.id ? project.id : this.selectedProject;
                  this.selectedDomain = domain && domain.id ? domain.id : this.selectedDomain;
                  this.selectedPage = page && page.id ? page.id : null;
@@ -196,7 +198,7 @@
 
                  window.dispatchEvent(new CustomEvent('add-new-tab', {
                      detail: {
-                         pageId: (window.sidebarPageIds || {})[page.id] || null,
+                         pageId: pageId,
                          title: page.name,
                          type: 'page',
                          mode: 'page',
