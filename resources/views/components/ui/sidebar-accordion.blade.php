@@ -20,10 +20,24 @@
              if (!this.allowedSections.includes(section)) return;
              this.activeSection = section;
              this.rememberSection();
+             if (@js($id) === 'left') this.revealSection(section);
          },
          toggleSection(section) {
-             this.activeSection = this.activeSection === section ? null : section;
+             if (this.activeSection !== section) {
+                 this.openSection(section);
+                 return;
+             }
+             this.activeSection = null;
              this.rememberSection();
+         },
+         revealSection(section) {
+             this.$dispatch('wa-sidebar-reveal', section);
+             this.$nextTick(() => requestAnimationFrame(() => {
+                 if (this.activeSection !== section) return;
+                 const list = this.$el.querySelector('#accordion-' + section + '-content');
+                 const item = list?.querySelector('[aria-current=true]');
+                 if (item?.getClientRects().length) item.scrollIntoView({block: 'nearest', inline: 'nearest'});
+             }));
          }
      }"
      @project-editor-focused.window="if (@js($id) === 'right') openSection('properties')"

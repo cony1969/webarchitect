@@ -46,6 +46,18 @@
                  this.selectedPage = data.legacy_id;
              },
 
+             revealCurrentPage() {
+                 const id = this.$store.pagePreview.current?.id;
+                 if (!id) return;
+                 for (const project of this.projects) {
+                     const domain = project.domains.find(domain => domain.pages.some(page => window.sidebarPageIds?.[page.id] === id));
+                     if (!domain) continue;
+                     const page = domain.pages.find(page => window.sidebarPageIds?.[page.id] === id);
+                     this.syncPageBranch({project_legacy_id: project.id, domain_legacy_id: domain.id, legacy_id: page.id});
+                     return;
+                 }
+             },
+
              normalizeId(prefix, value) {
                  const raw = String(value ?? '').trim();
                  if (raw === '') {
@@ -329,6 +341,7 @@
          @project-modal-submit.window="handleInflow($event.detail.value)"
          @project-properties-save.window="saveToDb()"
          @cms-project-tree-updated.window="replaceTree($event.detail)"
+         @wa-sidebar-reveal.window="if ($event.detail === 'projects') revealCurrentPage()"
          x-effect="syncPageBranch($store.pagePreview.current?.data)"
          @project-editor-focused.window="if ($event.detail.projectId) { const legacy = Object.keys(projectIds).find(id => projectIds[id] === $event.detail.projectId); if (legacy) { selectedProject = legacy; selectedDomain = $event.detail.domainId ? Object.keys(domainIds[$event.detail.projectId] || {}).find(id => domainIds[$event.detail.projectId][id] === $event.detail.domainId) || null : null; selectedPage = null; saveTreePosition(); } }"
 >

@@ -36,6 +36,18 @@
              return !!item.path && this.$store.componentEditor.current?.path === item.path;
          },
 
+         revealCurrentComponent() {
+             const path = this.$store.componentEditor.current?.path;
+             if (!path) return;
+             for (const [tab, categories] of Object.entries(this.catalog)) {
+                 const match = categories.find(category => category.items.some(item => item.path === path));
+                 if (!match) continue;
+                 this.activeTab = tab;
+                 this.openCategory = tab + '-' + this.slugify(match.category);
+                 return;
+             }
+         },
+
          slugify(value) {
              return String(value || '')
                  .toLowerCase()
@@ -145,6 +157,7 @@
          }
      }"
      x-on:component-catalog-updated.window="catalog = $event.detail.catalog"
+     @wa-sidebar-reveal.window="if ($event.detail === 'components') revealCurrentComponent()"
      x-init="init()"
 >
     <template x-for="(categories, tabKey) in catalog" :key="tabKey">

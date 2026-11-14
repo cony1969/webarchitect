@@ -62,6 +62,7 @@
                this.pinned = !this.pinned;
                this.drawerOpen = false;
                try { localStorage.setItem(this.pinKey, String(this.pinned)); } catch {}
+               if (this.pinned && this.editorSection) this.$dispatch('wa-sidebar-open', this.editorSection);
            },
            collapseAfterSelection() {
                const restoreFocus = this.$el.contains(document.activeElement);
