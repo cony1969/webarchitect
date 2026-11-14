@@ -154,6 +154,13 @@
                             <div class="tree-item" draggable="true" :data-id="item.id" @click="selectImportTarget(tabKey, category.category, item)" @dblclick="openImportEditor(tabKey, category.category, item)" :style="{ borderColor: selectedItemKey === itemKey(tabKey, category.category, item) ? '#3bc0c3' : 'transparent' }" style="padding:5px 8px;background:var(--wa-surface-raised);color:#fff;border-radius:3px;cursor:grab;font-size:12px;border:1px solid transparent;display:flex;align-items:center;justify-content:space-between;gap:8px">
                                 <span style="display:inline-flex;align-items:center;gap:6px;min-width:0"><span aria-hidden="true" x-text="tabKey === 'native' ? '📄' : tabKey === 'bootstrap' ? '📦' : '🧩'"></span><span x-text="item.name"></span></span>
                                 <span style="display:inline-flex;align-items:center;gap:8px;margin-left:auto">
+                                    <button type="button" class="btn wa-sidebar-icon wa-library-insert"
+                                            x-show="$store.pagePreview.canInsert() && $store.pagePreview.componentForLibraryItem(item)"
+                                            :aria-label="'Vložiť ' + item.name + ' do stránky'"
+                                            :title="$store.pagePreview.insertionPoint($store.pagePreview.activeKey)?.label || 'Vložiť do stránky'"
+                                            @click.stop="$store.pagePreview.insertComponent($store.pagePreview.activeKey, $store.pagePreview.componentForLibraryItem(item)?.id); $dispatch('wa-sidebar-dismiss')">
+                                        <i class="fas fa-plus" aria-hidden="true"></i>
+                                    </button>
                                     <button type="button" class="wa-component-catalog-action" title="Upraviť komponent" :aria-label="'Upraviť ' + item.name" @click.stop="openImportEditor(tabKey, category.category, item)"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M2 11.5V14H4.5L12 6.5L9.5 4L2 11.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.8 4.7L11.3 7.2" stroke="currentColor" stroke-width="1.2"/></svg></button>
                                     <span title="Zmazať" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;opacity:.9;pointer-events:none;color:#ef4444"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4H13.5M6 2.8H10M4 4.5L4.6 13H11.4L12 4.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                                 </span>

@@ -26,7 +26,7 @@ final class PageDesigner
             $base = $local->settings['base_component_id'] ?? null;
             $catalog['components'] = array_values(array_filter($catalog['components'], fn ($c) => $c['id'] !== $base));
             $doc = $local->document;
-            $catalog['components'][] = ['id' => $local->id, 'name' => $local->name, 'revision' => $local->revision, 'project_id' => $local->project_id, 'category' => $library->editorData($local)['category'], 'is_menu' => $library->hasMenu($local), 'item_path' => 'cms/'.$local->id.'.json', 'root_count' => count($doc['nodes']), 'is_container' => count($doc['nodes']) === 1 && preg_match('/(?:^|\s)container(?:-\w+)?(?:\s|$)/', $doc['nodes'][0]['attributes']['class'] ?? ''), 'content_target' => count($doc['nodes']) === 1 && in_array($doc['nodes'][0]['type'], ['div','section','article','main','nav','aside','header','footer']) ? 'root' : null];
+            $catalog['components'][] = ['id' => $local->id, 'base_component_id' => $base, 'name' => $local->name, 'revision' => $local->revision, 'project_id' => $local->project_id, 'category' => $library->editorData($local)['category'], 'is_menu' => $library->hasMenu($local), 'item_path' => 'cms/'.$local->id.'.json', 'root_count' => count($doc['nodes']), 'is_container' => count($doc['nodes']) === 1 && preg_match('/(?:^|\s)container(?:-\w+)?(?:\s|$)/', $doc['nodes'][0]['attributes']['class'] ?? ''), 'content_target' => count($doc['nodes']) === 1 && in_array($doc['nodes'][0]['type'], ['div','section','article','main','nav','aside','header','footer']) ? 'root' : null];
         }
         return $catalog;
     }

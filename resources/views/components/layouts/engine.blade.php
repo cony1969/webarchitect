@@ -58,7 +58,7 @@
     <script defer src="{{ asset('js/component-menu.js') }}?v=20261031-selection-clone1"></script>
     <script defer src="{{ asset('js/component-editor.js') }}?v=20261114-builder1"></script>
     <script defer src="{{ asset('js/layout-editor.js') }}?v=20261031-selection-clone1"></script>
-    <script defer src="{{ asset('js/page-preview.js') }}?v=20261114-builder1"></script>
+    <script defer src="{{ asset('js/page-preview.js') }}?v=20261114-sidebar1"></script>
     <!-- Stabilné, oficiálne načítanie AlpineJS a HTMX -->
     <script defer src="{{ asset('js/alpine.min.js') }}"></script>
     <script src="{{ asset('js/htmx.min.js') }}"></script>    
@@ -69,7 +69,7 @@
     <x-ui.styles />
     <x-ui.theme />
     <link rel="stylesheet" href="{{ asset('css/project-editor.css') }}?v=20261029-starters3">
-    <link rel="stylesheet" href="{{ asset('css/page-builder.css') }}?v=20261114-builder1">
+    <link rel="stylesheet" href="{{ asset('css/page-builder.css') }}?v=20261114-sidebar1">
     <x-cookies.assets />
 </head>
 <body>

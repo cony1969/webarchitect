@@ -27,6 +27,10 @@
          }
      }"
      @project-editor-focused.window="if (@js($id) === 'right') openSection('properties')"
+     @if($id === 'left')
+     x-effect="railSection = activeSection"
+     @wa-sidebar-open.window="openSection($event.detail)"
+     @endif
      @sidebar-accordion-reset.window="openSection(@js($initial))">
     {{ $slot }}
 </div>

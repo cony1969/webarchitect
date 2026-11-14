@@ -16,6 +16,30 @@
              deleteDialogOpen: false,
              pendingDeletion: null,
              treeError: '',
+             expandedStructures: {},
+
+             pageDraftKey(page) {
+                 const id = window.sidebarPageIds?.[page.id];
+                 if (!id) return null;
+                 const store = this.$store.pagePreview;
+                 if (store.current?.id === id) return store.activeKey;
+                 return Object.keys(store.drafts).find(key => store.drafts[key].id === id) || null;
+             },
+
+             togglePageStructure(page, domain, project, event) {
+                 const expanded = !this.expandedStructures[page.id];
+                 this.expandedStructures[page.id] = expanded;
+                 if (expanded && this.$store.pagePreview.current?.id !== window.sidebarPageIds?.[page.id]) {
+                     this.selectPage(page, domain, project, event);
+                 }
+             },
+
+             syncPageBranch(data) {
+                 if (!data?.legacy_id) return;
+                 this.selectedProject = data.project_legacy_id;
+                 this.selectedDomain = data.domain_legacy_id;
+                 this.selectedPage = data.legacy_id;
+             },
 
              normalizeId(prefix, value) {
                  const raw = String(value ?? '').trim();
@@ -278,6 +302,7 @@
          @project-modal-submit.window="handleInflow($event.detail.value)"
          @project-properties-save.window="saveToDb()"
          @cms-project-tree-updated.window="replaceTree($event.detail)"
+         x-effect="syncPageBranch($store.pagePreview.current?.data)"
          @project-editor-focused.window="if ($event.detail.projectId) { const legacy = Object.keys(projectIds).find(id => projectIds[id] === $event.detail.projectId); if (legacy) { selectedProject = legacy; selectedDomain = $event.detail.domainId ? Object.keys(domainIds[$event.detail.projectId] || {}).find(id => domainIds[$event.detail.projectId][id] === $event.detail.domainId) || null : null; selectedPage = null; saveTreePosition(); } }"
 >
     <!-- Plusko plynule odpáli globálny vycentrovaný modal -->
@@ -328,7 +353,15 @@
                             <!-- 3. ÚROVEŇ: STRÁNKY -->
                             <div x-show="selectedDomain === domain.id" style="padding-left: 18px; margin-top: 2px; display: flex; flex-direction: column; gap: 4px;">
                                 <template x-for="page in domain.pages" :key="page.id">
-                                    <div class="wa-tree-page-row" :style="{ background: selectedPage === page.id ? '#3b82f6' : 'var(--wa-surface-raised)' }">
+                                    <div class="wa-tree-page-branch">
+                                      <div class="wa-tree-page-row" :style="{ background: selectedPage === page.id ? '#3b82f6' : 'var(--wa-surface-raised)' }">
+                                        <button type="button" class="btn wa-sidebar-icon wa-tree-structure-toggle"
+                                                x-show="window.sidebarPageIds?.[page.id]" :aria-expanded="!!expandedStructures[page.id]"
+                                                :aria-label="'Štruktúra stránky ' + page.name" title="Štruktúra stránky"
+                                                :aria-controls="'wa-page-structure-' + page.id"
+                                                @click.stop="togglePageStructure(page, domain, project, $event)">
+                                            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                                        </button>
                                         <button type="button" class="wa-tree-page-open" :aria-label="'Otvoriť stránku ' + page.name" @click.stop="selectPage(page, domain, project, $event)">
                                             <span aria-hidden="true">📄</span>
                                             <span class="wa-tree-name" :title="page.name" x-text="page.name"></span>
@@ -336,6 +369,10 @@
                                         <button type="button" class="wa-tree-trash wa-tree-page-delete" :title="'Odstrániť stránku ' + page.name" :aria-label="'Odstrániť stránku ' + page.name" :disabled="saving" @click.stop="deletePage(project, domain, page)">
                                             <i class="fas fa-trash" style="font-size: 12px;" aria-hidden="true"></i>
                                         </button>
+                                      </div>
+                                      <template x-if="expandedStructures[page.id]">
+                                          <x-ui.sidebar-left.page-structure />
+                                      </template>
                                     </div>
                                 </template>
                             </div>

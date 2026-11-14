@@ -43,10 +43,53 @@
     window.sidebarProjectsTreeState = @js($projectsTreeState);
 </script>
 
-<aside class="advanced-sidebar" aria-label="Nástroje a projekty">
-    <x-ui.sidebar-accordion id="left" initial="components" :sections="['components', 'layouts', 'projects']">
-        <x-ui.sidebar-left.components :layout="$layout" :components="$components" :saved-tab="$savedTab" />
-        <x-ui.sidebar-left.layouts :layout="$layout" />
-        <x-ui.sidebar-left.projects :layout="$layout" :projects-data="$projectsData" />
-    </x-ui.sidebar-accordion>
+<aside class="advanced-sidebar wa-left-sidebar" aria-label="Nástroje a projekty"
+       x-data="{
+           pinned: true,
+           drawerOpen: false,
+           railSection: null,
+           pinKey: @js('wa.sidebar.left.pinned.' . auth()->id()),
+           init() {
+               try { this.pinned = localStorage.getItem(this.pinKey) !== 'false'; } catch {}
+           },
+           togglePin() {
+               this.pinned = !this.pinned;
+               this.drawerOpen = false;
+               try { localStorage.setItem(this.pinKey, String(this.pinned)); } catch {}
+           },
+           toggleDrawer(section) {
+               if (this.drawerOpen && this.railSection === section) {
+                   this.drawerOpen = false;
+                   return;
+               }
+               this.$dispatch('wa-sidebar-open', section);
+           }
+       }"
+       :class="{'is-unpinned': !pinned}"
+       @wa-sidebar-open.window="if (!pinned) drawerOpen = true"
+       @wa-sidebar-dismiss.window="if (!pinned) drawerOpen = false"
+       @pointerdown.window="if (!pinned && drawerOpen && !$el.contains($event.target) && !$event.target.closest('[role=dialog]')) drawerOpen = false"
+       @keydown.escape.window="if (!pinned && drawerOpen && !$event.defaultPrevented && !$event.target.closest('[role=dialog]')) { drawerOpen = false; $refs.rail.querySelector('[aria-expanded=true]')?.focus(); }">
+    <nav class="wa-left-sidebar-rail" x-ref="rail" x-show="!pinned" x-cloak aria-label="Sekcie ľavého panela">
+        @foreach(['components' => ['Komponenty', 'fa-puzzle-piece'], 'layouts' => ['Layouty', 'fa-columns'], 'projects' => ['Projekty', 'fa-folder-open']] as $section => [$label, $icon])
+            <button type="button" class="btn wa-sidebar-icon" title="{{ $label }}" aria-label="{{ $label }}"
+                    aria-controls="wa-left-sidebar-panel" :aria-expanded="drawerOpen && railSection === '{{ $section }}'"
+                    @click="toggleDrawer('{{ $section }}')">
+                <i class="fas {{ $icon }}" aria-hidden="true"></i>
+            </button>
+        @endforeach
+    </nav>
+    <div id="wa-left-sidebar-panel" class="wa-left-sidebar-panel" x-show="pinned || drawerOpen">
+        <x-ui.sidebar-accordion id="left" initial="components" :sections="['components', 'layouts', 'projects']">
+            <x-ui.sidebar-left.components :layout="$layout" :components="$components" :saved-tab="$savedTab" />
+            <x-ui.sidebar-left.layouts :layout="$layout" />
+            <x-ui.sidebar-left.projects :layout="$layout" :projects-data="$projectsData" />
+        </x-ui.sidebar-accordion>
+    </div>
+    <div class="wa-left-sidebar-pin">
+        <button type="button" class="btn wa-sidebar-icon" aria-label="Pripnutie ľavého panela" :aria-pressed="pinned"
+                :title="pinned ? 'Odopnúť ľavý panel' : 'Pripnúť ľavý panel'" @click="togglePin()">
+            <i class="fas fa-thumbtack" aria-hidden="true"></i>
+        </button>
+    </div>
 </aside>

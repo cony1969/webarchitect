@@ -2,7 +2,6 @@
     'use strict';
     const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, {detail}));
     const viewports = {desktop: null, tablet: 768, mobile: 390};
-    const searchText = value => String(value || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
     document.addEventListener('alpine:init', () => {
         const store = window.waCreateDesignerStore();
@@ -13,11 +12,8 @@
             draft.pageId ||= id;
             draft.layoutChoice ??= ''; draft.insertId ??= '';
             draft.history ??= {past: [], future: [], current: ''};
-            draft.panel ??= '';
-            draft.search ??= '';
             draft.viewport ??= 'desktop';
             draft.cleanPreview ??= false;
-            draft.focusMode ??= false;
             return draft;
         };
 
@@ -73,29 +69,22 @@
             changed.call(this, key);
         };
 
-        store.setPanel = function(key, panel) {
-            const draft = this.drafts[key];
-            if (!draft) return;
-            draft.panel = draft.panel === panel ? '' : panel;
-            draft.search = '';
+        store.canInsert = function(draft = this.current) {
+            return !!draft?.loaded && !draft.loading && !draft.saving && !draft.cleanPreview;
         };
 
-        store.library = function(key, kind) {
-            const draft = this.drafts[key];
-            const term = searchText(draft?.search).trim();
-            const catalog = key === this.activeKey ? this.catalog : draft?.catalog || this.catalog;
-            const items = catalog[kind] || [];
-            return items.filter(item => searchText(`${item.name} ${item.category || ''}`).includes(term));
+        store.componentForLibraryItem = function(item) {
+            if (item.placeholder) return null;
+            return this.catalog.components.find(component =>
+                component.item_path === item.path || 'component-' + component.id === item.id ||
+                (component.base_component_id && item.path === 'cms/' + component.base_component_id + '.json')
+            ) || null;
         };
 
-        store.componentGroups = function(key) {
-            const groups = new Map();
-            for (const item of this.library(key, 'components')) {
-                const category = item.category || 'Ostatné';
-                if (!groups.has(category)) groups.set(category, []);
-                groups.get(category).push(item);
-            }
-            return [...groups].map(([name, items]) => ({name, items}));
+        store.applyLibraryLayout = function(id) {
+            if (!this.canInsert() || !this.catalog.layouts.some(layout => layout.id === id)) return;
+            this.current.layoutChoice = id;
+            this.current.layoutOpen = true;
         };
 
         store.insertionPoint = function(key) {
@@ -115,7 +104,7 @@
 
         store.insertPageNode = function(key, node) {
             const draft = this.drafts[key];
-            if (!draft?.loaded || draft.loading || draft.saving) return;
+            if (!this.canInsert(draft)) return;
             const point = this.insertionPoint(key);
             point.nodes.splice(point.index, 0, node);
             if (!this.structureAllowed(draft.form.document)) {
@@ -197,7 +186,6 @@
                 draft.previewError='';
                 draft.loading=false;
                 this.recordHistory(key);
-                draft.panel='';
                 draft.notice='Layout je pripravený. Vložte obsah a uložte stránku.';}
             catch(error){draft.error=error.message;}finally{draft.loading=false;}
         };
@@ -229,47 +217,18 @@
             catch(error){draft.error=error.message;}finally{draft.saving=false;}
         };
         Alpine.store('pagePreview', store);
-        Alpine.data('waPageForm', (key,id) => ({key,handler:null,projectTree:window.sidebarProjectsData || [],get store(){return this.$store.pagePreview;},get draft(){return this.store.ensure(key,id);},init(){
+        Alpine.data('waPageForm', (key,id) => ({key,handler:null,get store(){return this.$store.pagePreview;},get draft(){return this.store.ensure(key,id);},init(){
             this.handler=event=>{if(this.draft.cleanPreview||event.source!==this.$refs.preview?.contentWindow||event.origin!=='null')return;if(event.data?.type==='wa-layout-action')this.store.previewAction(key,event.data);else this.store.previewSelected(key,event.data);};
             window.addEventListener('message',this.handler);this.$watch('draft.selectedIds',()=>this.syncSelection());this.$watch('draft.selectedId',()=>this.syncSelection());
             this.$watch('draft.form.name', () => this.store.recordHistory(key));
-            this.$watch('draft.focusMode', () => this.setFocusMode());
-            this.$watch('store.activeKey', () => this.setFocusMode());
-        },
-        get pageGroups(){
-            const project = this.projectTree.find(item => item.id === this.draft.data.project_legacy_id);
-            if (!project) return [];
-            return project.domains.map(domain => ({
-                id: domain.id,
-                name: domain.name,
-                pages: domain.pages.map(page => ({
-                    id: window.sidebarPageIds?.[page.id],
-                    legacyId: page.id,
-                    name: page.name,
-                    projectId: project.id,
-                    domainId: domain.id,
-                })).filter(page => page.id),
-            })).filter(domain => domain.pages.length);
-        },
-        openProjectPage(page){
-            if (!page.id || page.id === this.draft.id) return;
-            emit('add-new-tab', {
-                title: page.name, mode: 'page', pageId: page.id,
-                page: {id: page.legacyId}, project: {id: page.projectId}, domain: {id: page.domainId},
-            });
         },
         get viewportWidth(){return viewports[this.draft.viewport] || null;},
-        setFocusMode(){
-            if (this.store.activeKey && this.store.activeKey !== key) return;
-            this.$el.closest('.workspace-wrapper')?.classList.toggle('wa-builder-focused', !!this.store.activeKey && this.draft.focusMode);
-        },
         togglePreview(){
             this.draft.cleanPreview = !this.draft.cleanPreview;
             this.store.renderPreview(this.draft);
         },
         syncSelection(){this.$refs.preview?.contentWindow?.postMessage({type:'wa-layout-selection',token:this.draft.previewToken,nodeId:this.draft.selectedId,nodeIds:[...(this.draft.selectedIds || [])]},'*');},destroy(){
             window.removeEventListener('message',this.handler);
-            if (this.store.activeKey === key || !this.store.activeKey) this.$el?.closest('.workspace-wrapper')?.classList.remove('wa-builder-focused');
         }}));
         window.addEventListener('component-document-saved',()=>{const s=Alpine.store('pagePreview');if(s.current){s.loadCatalog();s.preview(s.activeKey,++s.current.sequence);}});
         window.addEventListener('beforeunload',event=>{const s=Alpine.store('pagePreview');if(Object.keys(s.drafts).some(key=>s.dirty(key))){event.preventDefault();event.returnValue='';}});
