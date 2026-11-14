@@ -150,7 +150,8 @@ class PageComposition
             return $nodes;
         };
         $nodes = $expand($document);
-        $heightCss = '.wa-height-parent{display:flex!important;flex-direction:column!important}.wa-height-parent>.wa-fill-height{flex:1 1 0!important;height:auto!important;min-height:0}';
+        // A percentage basis lets the content determine the height when the parent has no definite height.
+        $heightCss = '.wa-height-parent{display:flex!important;flex-direction:column!important}.wa-height-parent>.wa-fill-height{flex:1 1 0%!important;height:auto!important;min-height:0}';
         $hasHeight = function (array $nodes) use (&$hasHeight): bool {
             foreach ($nodes as $node) {
                 if (! is_array($node)) {

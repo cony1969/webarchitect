@@ -146,7 +146,7 @@ it('provides a flex height context for an automatic-height parent and removes it
     $result = $this->postJson('/api/cms/layouts/preview', ['document' => $document])->assertOk()
         ->assertJsonPath('data.preview.objects.class', 'container wa-height-parent')
         ->assertJsonPath('data.preview.objects.content.0.class', 'container h-100 wa-fill-height');
-    expect($result->json('data.preview.css'))->toContain('.wa-height-parent{display:flex!important;flex-direction:column!important}', 'flex:1 1 0!important;height:auto!important');
+    expect($result->json('data.preview.css'))->toContain('.wa-height-parent{display:flex!important;flex-direction:column!important}', 'flex:1 1 0%!important;height:auto!important');
     unset($document['nodes'][0]['children'][0]['attributes']['full_height']);
     $result = $this->postJson('/api/cms/layouts/preview', ['document' => $document])->assertOk()
         ->assertJsonPath('data.preview.objects.class', 'container')->assertJsonPath('data.preview.objects.content.0.class', 'container');
