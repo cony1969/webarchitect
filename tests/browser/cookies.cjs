@@ -12,7 +12,7 @@ const reset = '[data-wa-cookie-reset]';
 const results = [];
 
 async function checkBrowser(type) {
-    const browser = await type.launch({headless: true});
+    const browser = await type.launch({headless: true, executablePath: process.env.WA_COOKIE_BROWSER_EXECUTABLE || undefined});
     const contexts = [];
     const external = new Set();
     const badResponses = [];
@@ -125,16 +125,15 @@ async function checkBrowser(type) {
             for (const path of ['/dashboard', '/profile']) {
                 await dashboard.goto(base + path, {waitUntil: 'networkidle'});
                 assert.equal(new URL(dashboard.url()).pathname, path);
-                assert.equal(await dashboard.locator(notice).count(), 1);
-                await dashboard.locator(settings).click();
-                await dashboard.locator(ack).click();
+                assert.equal(await dashboard.locator(notice).count(), 0);
+                assert.equal(await dashboard.locator(settings).count(), 0);
+                assert.equal(await dashboard.locator('script[src*="cookie-notice.js"]').count(), 0);
             }
             await dashboard.goto(base + '/dashboard', {waitUntil: 'networkidle'});
             assert.equal(await dashboard.evaluate(async () => (await document.fonts.load('900 16px "Font Awesome 5 Free"')).length), 1, 'local icon font must load');
             const shell = await dashboard.locator('.app-container').boundingBox();
-            const footer = await dashboard.locator('.wa-cookie-footer').boundingBox();
-            assert(shell && footer && shell.y + shell.height <= footer.y + 1, 'workspace must not overlap footer');
-            results.push(`${type.name()}: authenticated dashboard/profile and workspace/footer geometry passed`);
+            assert(shell && Math.abs(shell.y + shell.height - 900) <= 1, 'workspace must reach the bottom of the viewport');
+            results.push(`${type.name()}: authenticated dashboard/profile have no cookie controls and workspace fills viewport`);
         }
         assert.deepEqual([...external], [], 'unexpected third-party requests');
         assert.deepEqual(badResponses, [], 'failed HTTP requests');

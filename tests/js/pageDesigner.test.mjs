@@ -35,6 +35,50 @@ test('Cmd/Ctrl selection toggles layout instances without changing the page docu
     store.select('tab',b,true);assert.equal(store.selectedNodes('tab').length,1);store.remove('tab');assert.equal(store.current.form.document.nodes.length,1);assert.equal(store.current.form.document.nodes[0].id,b);
 });
 
+test('undo restores the previously assigned layout and its contents after replacing it', async () => {
+    const {store, context} = editor();
+    await store.activate({id:'tab', mode:'page', pageId:'page'});
+    const data = {...store.current.data, layout_id:'original-layout'};
+    store.apply('tab', data);
+    store.addPageText('tab');
+    const before = JSON.stringify(store.current.form);
+    const revision = store.current.revision;
+    store.current.layoutChoice = 'different-layout';
+    context.fetch = async () => ({ok:true, json:async () => ({data:{
+        layout_id:'different-layout', document:data.document, preview:{objects:[]},
+    }})});
+
+    await store.chooseLayout('tab');
+    assert.equal(store.current.form.layout_id, 'different-layout');
+    assert.equal(store.current.form.document.nodes.length, 0);
+    store.restoreHistory('tab', 'undo');
+    assert.equal(JSON.stringify(store.current.form), before);
+    assert.equal(store.current.layoutChoice, 'original-layout');
+    assert.equal(store.current.revision, revision);
+    store.restoreHistory('tab', 'redo');
+    assert.equal(store.current.form.layout_id, 'different-layout');
+    store.addPageText('tab');
+    assert.equal(store.current.history.future.length, 0);
+});
+
+test('inserts a sibling after a text selection and keeps text and selection through reordering', async () => {
+    const {store} = editor();
+    await store.activate({id:'tab', mode:'page', pageId:'page'});
+    store.addPageText('tab');
+    const first = store.current.selectedId;
+    store.setText('tab', 'Prvý text');
+    store.addPageText('tab');
+    const second = store.current.selectedId;
+    store.setText('tab', 'Druhý text');
+    assert.equal(store.current.form.document.nodes[1].id, second);
+    store.reorder('tab', second, -1);
+    assert.equal(store.current.form.document.nodes[0].id, second);
+    assert.equal(store.text('tab'), 'Druhý text');
+    store.restoreHistory('tab', 'undo');
+    assert.equal(store.current.form.document.nodes[0].id, first);
+    assert.equal(store.current.selectedId, second);
+});
+
 test('page selection crosses the iframe boundary with a cloneable array rather than an Alpine proxy',async()=>{
     const {store,factories}=editor();await store.activate({id:'tab',mode:'page',pageId:'page'});store.addPageText('tab');
     const id=store.current.selectedId;store.current.selectedIds=new Proxy([id],{});

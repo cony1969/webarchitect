@@ -343,6 +343,11 @@
             }, 180);
         },
         saveShortcut(event) {
+            if (this.pages?.current && this.currentMode === 'page' && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+                event.preventDefault();
+                this.pages.save(this.activeTab);
+                return;
+            }
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's' && ['project', 'domain', 'component', 'layout'].includes(this.currentMode)) { event.preventDefault(); (this.currentMode === 'component' ? this.components : this.currentMode === 'layout' ? this.layouts : this.editor).save(this.activeTab); }
         },
         updateInspector(event) {

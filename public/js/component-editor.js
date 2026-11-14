@@ -79,6 +79,7 @@
         const objects = Array.isArray(source.objects) ? source.objects : [source.objects];
         for (const object of objects) root.append(render(object));
         for (const child of root.children) {
+            if (options.cleanPreview) continue;
             child.classList.add('wa-preview-root');
             if (!child.classList.contains('wa-preview-selectable')) child.setAttribute('data-wa-label', child.classList.contains('container') ? 'Kontajner · .container' : child.classList.contains('container-fluid') ? 'Kontajner · .container-fluid' : child.tagName.toLowerCase());
         }
@@ -90,7 +91,14 @@
             guides = guides.replace('min-height:120px;', '').replace('padding:30px 20px 20px!important;margin-top:12px;margin-bottom:12px', '')
                 .replace('.wa-preview-root.wa-preview-container{min-height:200px;margin-top:0;margin-bottom:0}', '')
                 + '.wa-preview-root{min-height:0}.wa-preview-empty{min-height:100px}';
+            if (options.nestedContainers) guides += `
+                .wa-preview-selectable > .wa-preview-caption { opacity: 0; pointer-events: none; }
+                .wa-preview-selectable.wa-preview-selected > .wa-preview-caption,
+                .wa-preview-selectable > .wa-preview-caption:focus-within,
+                .wa-preview-selectable:hover:not(:has(.wa-preview-selectable:hover)) > .wa-preview-caption { opacity: 1; pointer-events: auto; }
+            `;
         }
+        if (options.cleanPreview) guides += 'body{background-image:none}';
         const previewScript = options.componentSelection ? window.waComponentPreviewScript : window.waLayoutPreviewScript;
         const interactive = options.selectionToken && typeof previewScript === 'string';
         const nonce = interactive ? crypto.randomUUID() : '';

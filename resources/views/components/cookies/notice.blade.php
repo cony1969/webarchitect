@@ -1,3 +1,4 @@
+@guest
 <section class="wa-cookie-notice alert" aria-labelledby="wa-cookie-title" data-wa-cookie-notice hidden>
     <div class="wa-cookie-copy">
         <h2 id="wa-cookie-title" tabindex="-1">Cookies vo Web Architect</h2>
@@ -12,3 +13,4 @@
         <button type="button" class="btn btn-link" data-wa-cookie-reset>Zabudnúť potvrdenie</button>
     </div>
 </section>
+@endguest

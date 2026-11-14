@@ -24,12 +24,16 @@ it('describes the actual session remember me and browser storage configuration',
         ->assertSee('id="nastavenia"', false);
 });
 
-it('adds the notice to authenticated HTML but leaves JSON responses untouched', function () {
+it('keeps the authenticated workspace and profile free of cookie controls', function () {
     $this->actingAs(User::factory()->create());
     foreach (['/dashboard', '/profile'] as $path) {
-        $response = $this->get($path)->assertOk()->assertSee('Nastavenia cookies');
-        expect(substr_count($response->getContent(), 'data-wa-cookie-notice hidden'))->toBe(1);
+        $this->get($path)->assertOk()
+            ->assertDontSee('Nastavenia cookies')
+            ->assertDontSee('data-wa-cookie-notice', false)
+            ->assertDontSee('js/cookie-notice.js', false)
+            ->assertDontSee('css/cookie-notice.css', false);
     }
+    $this->get('/cookies')->assertOk()->assertSee('Informácie o cookies')->assertDontSee('data-wa-cookie-notice', false);
     $this->getJson('/api/cms/projects')->assertOk()->assertDontSee('data-wa-cookie-notice');
 });
 

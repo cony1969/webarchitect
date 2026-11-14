@@ -16,7 +16,7 @@ Audit pokrýva rozhranie aplikácie a jeho verejné/prihlásené Blade stránky.
 
 ## Zapojenie a údržba
 
-Verejná GET trasa `/cookies` používa `pages/cookies.blade.php`. Zdieľané komponenty sú `cookies.assets`, `cookies.footer`, `cookies.notice`; zapojené do úvodu, guest/app layoutu, oboch CMS layoutov a samostatného profilu. Nevkladajú sa do API, CLI ani exportov klientskych stránok. Pätičkové nastavenia sú odkazy na `/cookies#nastavenia`, takže majú funkčný cieľ aj bez JS. Pri JS sa otvorí pomenovaná sekcia, fokus prejde na nadpis a po zatvorení sa vráti. Escape zatvára iba už potvrdené oznámenie.
+Verejná GET trasa `/cookies` používa `pages/cookies.blade.php`. Od 14. 11. 2026 sa zdieľané komponenty `cookies.footer` a `cookies.notice` vykresľujú len pred prihlásením. `cookies.assets` naďalej poskytuje lokálne písmo Figtree a skript oznámenia načíta iba hosťom. Prihlásený dashboard a profil zaberajú celú výšku okna. Prihlasovacia relácia a ochrana formulárov fungujú ako doteraz. Pätičkové nastavenia pre hostí smerujú na `/cookies#nastavenia` aj bez JavaScriptu. Pri zapnutom JavaScripte prejde fokus na nadpis a po zatvorení sa vráti. Escape zatvára už potvrdené oznámenie.
 
 Štýly oznámenia sú obmedzené na jeho komponenty a rezervujú priestor pri spodnom okraji. Pracovná plocha aj prihlasovací overlay zohľadňujú výšku oznámenia a pätičky. Mobilná lišta má obmedzenú výšku a vlastné rolovanie.
 

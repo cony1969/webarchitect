@@ -7,13 +7,13 @@
     <x-ui.favicon />
     <link rel="stylesheet" href="{{ asset('css/bootstrap.min.css') }}">
     <x-ui.theme />
-    <x-cookies.assets />
+    <x-cookies.assets :policy="true" />
 </head>
 <body style="background: var(--wa-surface-deep); font-family: 'Figtree', sans-serif;">
     <main class="wa-cookie-policy">
         <a href="{{ url('/') }}">Späť na hlavnú stránku</a>
         <h1 class="mt-4">Informácie o cookies</h1>
-        <p>Web Architect · {{ parse_url(config('app.url'), PHP_URL_HOST) }}<br>Posledná aktualizácia: 3. novembra 2026</p>
+        <p>Web Architect · {{ parse_url(config('app.url'), PHP_URL_HOST) }}<br>Posledná aktualizácia: 14. novembra 2026</p>
         <p>Web Architect je aplikácia na tvorbu a správu webových stránok. Táto informácia sa týka jej úvodnej stránky, prihlásenia a pracovnej plochy na tejto doméne. Nevzťahuje sa automaticky na weby, ktoré v aplikácii navrhujete alebo exportujete.</p>
 
         <h2>Prevádzkovateľ a kontakt</h2>
@@ -44,7 +44,10 @@
         <h2 id="nastavenia">Nastavenia cookies</h2>
         <p>Nevyhnutné technológie sú vždy aktívne. Voliteľné kategórie tu nie sú, preto nevyžadujeme súhlas s analytikou, reklamou ani mapami. Tlačidlo Rozumiem iba zatvorí oznámenie a zapamätá prečítanie na 180 dní. Nastavenia cookies v pätičke ho opäť otvoria; pomocou Zabudnúť potvrdenie môžete vymazať toto potvrdenie bez odhlásenia alebo vymazania pracovných nastavení.</p>
         <p>Oznámenie sa vráti aj po vymazaní úložiska, v inom prehliadači alebo pri podstatnej zmene jeho verzie. Zmeny potvrdenia sa synchronizujú medzi otvorenými kartami tejto domény. Ak prehliadač blokuje úložisko, zatvorenie platí iba na aktuálnej stránke. Bez JavaScriptu sú všetky tieto informácie dostupné tu a cez odkazy v pätičke; žiadne voliteľné služby sa nenačítajú.</p>
-        <a href="#nastavenia" data-wa-cookie-settings>Otvoriť nastavenia cookies</a>
+        <p>Oznámenie a jeho nastavenia sú dostupné pred prihlásením.</p>
+        @guest
+            <a href="#nastavenia" data-wa-cookie-settings>Otvoriť nastavenia cookies</a>
+        @endguest
         <p class="mt-3">Cookies a miestne úložisko môžete vymazať alebo blokovať aj v nastaveniach prehliadača. Zablokovanie nevyhnutných cookies môže znemožniť prihlásenie a používanie formulárov. Na ukončenie zapamätaného prihlásenia použite Odhlásiť sa.</p>
 
         <h2>Vaše práva</h2>
