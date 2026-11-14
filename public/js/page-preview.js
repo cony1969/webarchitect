@@ -82,9 +82,12 @@
         };
 
         store.applyLibraryLayout = function(id) {
-            if (!this.canInsert() || !this.catalog.layouts.some(layout => layout.id === id)) return;
-            this.current.layoutChoice = id;
-            this.current.layoutOpen = true;
+            const draft = this.current;
+            if (!this.canInsert(draft) || !this.catalog.layouts.some(layout => layout.id === id)) return false;
+            draft.layoutChoice = id;
+            if (draft.form.document.nodes.length) draft.layoutOpen = true;
+            else this.chooseLayout(this.activeKey);
+            return true;
         };
 
         store.insertionPoint = function(key) {

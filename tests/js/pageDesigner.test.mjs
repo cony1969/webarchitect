@@ -35,6 +35,27 @@ test('Cmd/Ctrl selection toggles layout instances without changing the page docu
     store.select('tab',b,true);assert.equal(store.selectedNodes('tab').length,1);store.remove('tab');assert.equal(store.current.form.document.nodes.length,1);assert.equal(store.current.form.document.nodes[0].id,b);
 });
 
+test('choosing a library layout on an empty page applies it to the page draft without a confirmation', async () => {
+    const {store, context, requests} = editor();
+    await store.activate({id:'tab', mode:'page', pageId:'page'});
+    const document = {...store.current.form.document, nodes:[{id:'container',type:'div',attributes:{},children:[]}]};
+    store.catalog.layouts = [{id:'starter'}];
+    context.fetch = async (url, options) => {
+        requests.push({url, options});
+        return {ok:true, json:async () => ({data:{layout_id:'starter', document, preview:{objects:[]}}})};
+    };
+    assert.equal(store.applyLibraryLayout('missing'), false);
+    assert.equal(store.applyLibraryLayout('starter'), true);
+    assert.equal(store.applyLibraryLayout('starter'), false);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(requests.at(-1).url, '/api/cms/page-designer/page/layout');
+    assert.deepEqual(JSON.parse(requests.at(-1).options.body), {layout_id:'starter'});
+    assert.equal(store.current.form.layout_id, 'starter');
+    assert.equal(store.current.form.document.nodes[0].id, 'container');
+    assert.equal(store.current.layoutOpen, false);
+    assert.equal(store.dirty('tab'), true);
+});
+
 test('undo restores the previously assigned layout and its contents after replacing it', async () => {
     const {store, context} = editor();
     await store.activate({id:'tab', mode:'page', pageId:'page'});
@@ -43,7 +64,10 @@ test('undo restores the previously assigned layout and its contents after replac
     store.addPageText('tab');
     const before = JSON.stringify(store.current.form);
     const revision = store.current.revision;
-    store.current.layoutChoice = 'different-layout';
+    store.catalog.layouts = [{id:'different-layout'}];
+    assert.equal(store.applyLibraryLayout('different-layout'), true);
+    assert.equal(store.current.layoutOpen, true);
+    assert.equal(JSON.stringify(store.current.form), before);
     context.fetch = async () => ({ok:true, json:async () => ({data:{
         layout_id:'different-layout', document:data.document, preview:{objects:[]},
     }})});
