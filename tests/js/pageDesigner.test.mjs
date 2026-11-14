@@ -39,12 +39,16 @@ test('choosing a library layout on an empty page applies it to the page draft wi
     const {store, context, requests} = editor();
     await store.activate({id:'tab', mode:'page', pageId:'page'});
     const document = {...store.current.form.document, nodes:[{id:'container',type:'div',attributes:{},children:[]}]};
-    store.catalog.layouts = [{id:'starter'}];
+    store.catalog.layouts = [{id:'old-shared-id'}];
+    const library = context.Alpine.store('layoutEditor');
+    library.catalogLoaded = true;
+    library.catalog.layouts = [{id:'starter'}];
     context.fetch = async (url, options) => {
         requests.push({url, options});
         return {ok:true, json:async () => ({data:{layout_id:'starter', document, preview:{objects:[]}}})};
     };
     assert.equal(store.applyLibraryLayout('missing'), false);
+    assert.equal(store.applyLibraryLayout('old-shared-id'), false);
     assert.equal(store.applyLibraryLayout('starter'), true);
     assert.equal(store.applyLibraryLayout('starter'), false);
     await new Promise(resolve => setImmediate(resolve));

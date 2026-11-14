@@ -35,6 +35,38 @@ it('creates a page draft from a layout and persists reusable project settings wi
     $this->getJson($this->url)->assertOk()->assertJsonPath('data.document',$saved['document']);
 });
 
+it('inserts the selected saved variant when personal and shared layouts have the same identity in the library', function () {
+    $personal = app(\App\Services\Cms\LayoutEditor::class)->save($this->user, [
+        'name' => 'blank', 'document' => DocumentData::empty(),
+    ]);
+    $shared = $personal->replicate(['revision']);
+    $shared->fill(['user_id' => null, 'owner_key' => 'library', 'document' => DocumentData::empty()]);
+    $this->store->save($shared, null);
+
+    $updated = DocumentData::fromLegacy([
+        'type' => 'div', 'style' => 'background-color: #48b602;', 'content' => 'Text layoutu',
+    ]);
+    $this->putJson('/api/cms/layouts/'.$personal->id, [
+        'name' => 'blank', 'revision' => $personal->revision, 'document' => $updated,
+    ])->assertOk();
+
+    $variants = collect($this->getJson($this->url)->assertOk()->json('catalog.layouts'))
+        ->where('legacy_id', $personal->legacy_id)->values();
+    expect($variants->pluck('id')->all())->toBe([$personal->id, $shared->id])
+        ->and($variants->pluck('shared')->all())->toBe([false, true]);
+
+    $this->postJson($this->url.'/layout', ['layout_id' => $personal->id])->assertOk()
+        ->assertJsonPath('data.layout_id', $personal->id)
+        ->assertJsonPath('data.layout_revision', $personal->revision + 1)
+        ->assertJsonPath('data.document.nodes.0.children.0', 'Text layoutu')
+        ->assertJsonPath('data.document.nodes.0.attributes.style', 'background-color: #48b602;');
+    $this->postJson($this->url.'/layout', ['layout_id' => $shared->id])->assertOk()
+        ->assertJsonPath('data.layout_id', $shared->id)
+        ->assertJsonPath('data.document.nodes', []);
+    expect($shared->fresh()->document)->toEqual(DocumentData::empty())
+        ->and($this->page->fresh()->document)->toEqual(DocumentData::empty());
+});
+
 it('saves nested content and instance styles and exports usable HTML without editor helpers or user scripts',function(){
     $source=Component::where('user_id',$this->user->id)->where('slug','bootstrap-container')->sole();
     $document=DocumentData::empty();

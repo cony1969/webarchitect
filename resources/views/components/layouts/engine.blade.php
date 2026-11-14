@@ -57,8 +57,8 @@
     <script defer src="{{ asset('js/component-bulk.js') }}?v=20261031-selection-clone1"></script>
     <script defer src="{{ asset('js/component-menu.js') }}?v=20261031-selection-clone1"></script>
     <script defer src="{{ asset('js/component-editor.js') }}?v=20261114-color-swatches1"></script>
-    <script defer src="{{ asset('js/layout-editor.js') }}?v=20261114-color-swatches1"></script>
-    <script defer src="{{ asset('js/page-preview.js') }}?v=20261114-page-layout-selection1"></script>
+    <script defer src="{{ asset('js/layout-editor.js') }}?v=20261114-layout-variants1"></script>
+    <script defer src="{{ asset('js/page-preview.js') }}?v=20261114-page-layout-selection2"></script>
     <!-- Stabilné, oficiálne načítanie AlpineJS a HTMX -->
     <script defer src="{{ asset('js/alpine.min.js') }}"></script>
     <script src="{{ asset('js/htmx.min.js') }}"></script>    

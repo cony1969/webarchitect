@@ -83,7 +83,9 @@
 
         store.applyLibraryLayout = function(id) {
             const draft = this.current;
-            if (!this.canInsert(draft) || !this.catalog.layouts.some(layout => layout.id === id)) return false;
+            const library = Alpine.store('layoutEditor');
+            const layouts = library.catalogLoaded ? library.catalog.layouts : this.catalog.layouts;
+            if (!this.canInsert(draft) || !layouts.some(layout => layout.id === id)) return false;
             draft.layoutChoice = id;
             if (draft.form.document.nodes.length) draft.layoutOpen = true;
             else this.chooseLayout(this.activeKey);
@@ -184,7 +186,7 @@
             draft.sequence++;
             try{const result=await this.request('/api/cms/page-designer/'+draft.id+'/layout',{method:'POST',body:JSON.stringify({layout_id:draft.layoutChoice})});
                 if(this.drafts[key]!==draft)return;
-                draft.form.document=result.data.document;draft.form.layout_id=result.data.layout_id;draft.selectedId=null;draft.selectedIds=[];draft.layoutOpen=false;
+                draft.form.document=result.data.document;draft.form.layout_id=result.data.layout_id;draft.layoutChoice=result.data.layout_id;draft.selectedId=null;draft.selectedIds=[];draft.layoutOpen=false;
                 this.renderPreview(draft, result.data.preview);
                 draft.previewError='';
                 draft.loading=false;

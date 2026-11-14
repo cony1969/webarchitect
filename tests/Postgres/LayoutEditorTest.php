@@ -57,7 +57,11 @@ it('creates a personal layout from a shared template and preserves the other tem
     expect($response->json('data.id'))->not->toBe($shared->id);
     expect($shared->fresh()->name)->toBe('Prázdny')->and($shared->fresh()->revision)->toBe(1);
     expect(app(SectionLibrary::class)->read($this->user))->toHaveCount(2);
-    $this->getJson('/api/cms/layouts')->assertOk()->assertJsonCount(2, 'data.layouts')->assertJsonPath('data.layouts.0.name', 'Moja predloha');
+    $this->getJson('/api/cms/layouts')->assertOk()->assertJsonCount(4, 'data.layouts')
+        ->assertJsonPath('data.layouts.0.name', 'Moja predloha')
+        ->assertJsonPath('data.layouts.0.shared', false)
+        ->assertJsonPath('data.layouts.2.id', $shared->id)
+        ->assertJsonPath('data.layouts.2.shared', true);
     $this->putJson('/api/cms/layouts/'.$shared->id, ['name' => 'Stará predloha', 'document' => DocumentData::empty(), 'revision' => 1])->assertConflict();
 });
 

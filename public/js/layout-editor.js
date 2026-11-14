@@ -130,8 +130,8 @@
                 emit('project-editor-focused', {});
                 if (!this.catalogLoaded) await this.loadCatalog();
                 if (this.drafts[key] !== state) return;
-                // Reopen older saved cards that only stored a title.
-                if (!tab.layoutNew && !this.dirty(key) && (!state.loaded || !state.id)) {
+                // Restore older cards by title only when their saved ID is absent from the library.
+                if (!tab.layoutNew && !this.dirty(key) && (!state.id || !state.loaded && !this.catalog.layouts.some(layout => layout.id === state.id))) {
                     const title = tab.title === 'tobbar + sidebar' ? 'topbar + sidebar' : tab.title;
                     const match = this.catalog.layouts.find(layout => layout.name === title);
                     if (match && state.id !== match.id) { state.id = match.id; state.loaded = false; }
