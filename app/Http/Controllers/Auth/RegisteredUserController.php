@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendTelegramAdminNotification;
 use App\Models\User;
+use App\Support\RegistrationGuard;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,11 +38,24 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        if ($request->filled('website')
+            || RegistrationGuard::hasGeneratedName($request->string('name')->toString())
+            || RegistrationGuard::hasKnownSpamBrowserSignature($request->userAgent())
+            || str_ends_with($request->string('email')->lower()->toString(), '@formtests.info')) {
+            throw ValidationException::withMessages([
+                'email' => __('Registration could not be verified. Please check your details and try again.'),
+            ]);
+        }
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
         ]);
+
+        if (config('telegram-admin.enabled')) {
+            SendTelegramAdminNotification::notifyRegistrationAfterCommit($user, $request->userAgent());
+        }
 
         event(new Registered($user));
 

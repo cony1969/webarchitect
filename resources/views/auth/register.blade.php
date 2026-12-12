@@ -51,6 +51,7 @@
                 
                 <x-htmx-form :config="$configData" :inputs="$inputsData">
                     
+                    <div hidden aria-hidden="true"><label for="registration-website">Web</label><input id="registration-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>
                     <div style="margin-top: 25px;">
                         <x-form-button>Zaregistrovať sa</x-form-button>
                     </div>
