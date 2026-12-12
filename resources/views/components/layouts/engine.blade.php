@@ -1,5 +1,5 @@
 @php
-    $baseDir = '/data/d/4/d4f1af97-73d7-4842-9f8a-d4679c7e0428/pokerclub.sk/sub/war/config/ui';
+    $baseDir = config_path('ui');
     
     $uiApp = file_exists("{$baseDir}/app.json") ? json_decode(file_get_contents("{$baseDir}/app.json"), true) : [];
     $layoutName = $uiApp['layout'] ?? 'sidebar';
@@ -39,62 +39,12 @@
     <link href="{{ asset('css/bootstrap.min.css') }}" rel="stylesheet">
     <script src="{{ asset('js/bootstrap.bundle.min.js') }}"></script>
 
+    <script src="{{ asset('js/workspace.js').'?v='.filemtime(public_path('js/workspace.js')) }}"></script>
     <x-ui.styles />
     <x-cookie-assets />
+<script defer src="{{ asset('js/filter-navigation.js') }}?v={{ filemtime(public_path('js/filter-navigation.js')) }}"></script>
 </head>
 <body class="wa-cookie-workspace">
-
-    {{-- Globálna príprava dát pre asynchrónny Blade / HTMX komponent profilu --}}
-    @if(auth()->check())
-        <div id="html-profile-tab-template" style="display: none;">
-            <div style="background: #1e222d; padding: 30px; border-radius: 8px; border: 1px solid #2d3446; max-width: 500px; width: 100%; box-sizing: border-box; margin: 20px auto; font-family: 'Figtree', sans-serif;">
-                <div style="text-align: center; margin-bottom: 25px;">
-                    <h2 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700;">Nastavenia profilu</h2>
-                    <p style="color: #7885a0; margin: 5px 0 0 0; font-size: 13px;">Aktualizuj svoje osobné údaje v CMS</p>
-                </div>
-
-                <div id="profile-form-container">
-                    <form hx-post="{{ route('profile.update') }}" 
-                          hx-target="#profile-form-container" 
-                          hx-swap="innerHTML"
-                          hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'>
-                        @csrf
-
-                        <!-- Meno -->
-                        <div style="margin-bottom: 18px;">
-                            <label style="color: #a4b1cd; font-size: 13px; margin-bottom: 6px; display: block; font-weight: 500;">Meno / Prezývka</label>
-                            <input type="text" name="name" value="{{ auth()->user()->name }}" required style="width: 100%; padding: 11px; background: #151922; border: 1px solid #2d3446; border-radius: 6px; color: #ffffff; font-size: 14px; box-sizing: border-box; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#2d3446'" />
-                        </div>
-
-                        <!-- Email -->
-                        <div style="margin-bottom: 22px;">
-                            <label style="color: #a4b1cd; font-size: 13px; margin-bottom: 6px; display: block; font-weight: 500;">E-mailová adresa</label>
-                            <input type="email" name="email" value="{{ auth()->user()->email }}" required style="width: 100%; padding: 11px; background: #151922; border: 1px solid #2d3446; border-radius: 6px; color: #ffffff; font-size: 14px; box-sizing: border-box; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='#2d3446'" />
-                        </div>
-
-                        <button type="submit" style="width: 100%; padding: 13px; background-color: #3b82f6; color: #ffffff; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='#2563eb'" onmouseout="this.style.backgroundColor='#3b82f6'">
-                            Uložiť zmeny
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Sekcia pre Obnovu Rozmerov Rozhrania z user_settings -->
-                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #2d3446;">
-                    <h4 style="color: #ffffff; font-size: 14px; font-weight: 600; margin: 0 0 5px 0;">Rozloženie prostredia</h4>
-                    <p style="color: #7885a0; font-size: 12px; margin: 0 0 15px 0;">Ak máš rozhádzané šírky a výšky bočných panelov, môžeš ich vrátiť na pôvodné hodnoty.</p>
-                    
-                    <button hx-post="{{ route('profile.reset-layout') }}"
-                            hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'
-                            hx-on::after-request="window.location.reload();"
-                            style="width: 100%; padding: 11px; background-color: #2a2e3d; color: #ff4d4d; border: 1px solid #2d3446; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.2s, border-color 0.2s;"
-                            onmouseover="this.style.background='#343a4c'; this.style.borderColor='#ff4d4d';" 
-                            onmouseout="this.style.background='#2a2e3d'; this.style.borderColor='#2d3446';">
-                        Obnoviť predvolené rozmery panelov
-                    </button>
-                </div>
-            </div>
-        </div>
-    @endif
 
     <div class="wa-cookie-workspace-content">
         <x-dynamic-component :component="'layouts.themes.' . ($uiApp['layout'] ?? 'sidebar')">
@@ -108,30 +58,43 @@
         title: '',
         value: '',
         callbackEvent: '',
+        field: {label: 'Názov položky', max: 120},
+        error: '',
 
         init() {
             window.addEventListener('open-engine-modal', (e) => {
                 this.title = e.detail.title;
                 this.callbackEvent = e.detail.callback;
-                this.value = '';
+                this.value = e.detail.value || '';
+                this.field = e.detail.field || {label: 'Názov položky', max: 120};
+                this.error = '';
+                this.returnFocus = document.activeElement;
                 this.show = true;
                 setTimeout(() => this.$refs.modalInput.focus(), 100);
             });
         },
         submit() {
-            if (!this.value.trim()) return;
-            window.dispatchEvent(new CustomEvent(this.callbackEvent, { detail: { value: this.value } }));
+            if (!this.value.trim() || this.value.trim().length > this.field.max) {
+                this.error = 'Vyplňte názov, najviac ' + this.field.max + ' znakov.';
+                return;
+            }
+            window.dispatchEvent(new CustomEvent(this.callbackEvent, { detail: { value: this.value.trim() } }));
             this.show = false;
         }
     }">
         <x-ui.modal ::title="title" ::show="show" submit="submit()">
             <div class="form-group">
-                <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #8a94ad; margin-bottom: 8px; display: inline-block; font-weight: 600;">Názov položky</label>
-                <input type="text" class="form-control" style="background: #2a2e3d; border: 1px solid #4e566d; color: #fff; font-size: 13px; padding: 8px 12px; border-radius: 4px;" x-model="value" @keydown.enter="submit()" x-ref="modalInput">
+                <label for="engine-item-name" x-text="field.label" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #8a94ad; margin-bottom: 8px; display: inline-block; font-weight: 600;">Názov položky</label>
+                <input id="engine-item-name" type="text" class="form-control" :maxlength="field.max" style="background: #2a2e3d; border: 1px solid #4e566d; color: #fff; font-size: 13px; padding: 8px 12px; border-radius: 4px;" x-model="value" @keydown.enter="submit()" x-ref="modalInput">
+                <p x-show="error" x-text="error" class="alert alert-danger mt-2" role="alert"></p>
             </div>
         </x-ui.modal>
     </div>
 
+    <div id="workspace-status" class="alert alert-danger alert-dismissible" role="alert" hidden>
+        <span data-status-message></span>
+        <button type="button" class="btn-close" aria-label="Zavrieť oznámenie" onclick="this.closest('[role=alert]').hidden = true"></button>
+    </div>
     <x-cookie-footer :fixed="true" />
     <x-cookie-notice />
 </body>

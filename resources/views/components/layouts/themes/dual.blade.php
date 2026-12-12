@@ -2,7 +2,7 @@
 
 @php
     // Načítanie dát z configu, kam ich uložil Provider
-    $components = config('ui.components', []);
+    $components = app(\App\Services\UserUiState::class)->components();
 
     $userSettings = [];
     if (auth()->check()) {
@@ -38,12 +38,14 @@
 
     <!-- 2. HLAVNÝ WORKSPACE S NAČÍTANÍM ROZMEROV ZO SESSION / JSON -->
     <div class="workspace-wrapper" 
+         :data-mobile-panel="mobilePanel"
          x-data="{ 
-             sidebarWidth: {{ $sidebarWidth }}, 
-             blockTopHeight: {{ $blockTopHeight }},
-             blockMiddleHeight: {{ $blockMiddleHeight }},
-             sidebarRightWidth: {{ $sidebarRightWidth }},
-             blockRightTopHeight: {{ $blockRightTopHeight }},
+             sidebarWidth: {{ (int) $sidebarWidth }},
+             mobilePanel: 'canvas',
+             blockTopHeight: {{ (int) $blockTopHeight }},
+             blockMiddleHeight: {{ (int) $blockMiddleHeight }},
+             sidebarRightWidth: {{ (int) $sidebarRightWidth }},
+             blockRightTopHeight: {{ (int) $blockRightTopHeight }},
              isResizingWidth: false,
              isResizingRightWidth: false,
              isResizingHeight1: false,
@@ -140,6 +142,11 @@
          }"
     >
 
+        <nav class="workspace-mobile-nav" aria-label="Panely pracovného priestoru">
+            <button class="btn btn-sm btn-outline-secondary" @click="mobilePanel = 'left'" :aria-pressed="mobilePanel === 'left'">Projekty</button>
+            <button class="btn btn-sm btn-outline-secondary" @click="mobilePanel = 'canvas'" :aria-pressed="mobilePanel === 'canvas'">Plátno</button>
+            <button class="btn btn-sm btn-outline-secondary" @click="mobilePanel = 'right'" :aria-pressed="mobilePanel === 'right'">Vlastnosti</button>
+        </nav>
         <x-ui.sidebar-left :layout="$layout" :components="$components" :saved-tab="$savedTab" />
 
         <div class="sidebar-resizer-vertical" @mousedown="isResizingWidth = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none';"></div>

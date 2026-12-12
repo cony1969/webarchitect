@@ -16,9 +16,10 @@ identity are configured in `config/privacy.php`.
   576000 minutes (400 days); signing out clears it. The page derives its actual
   cookie name from the web guard. Keep `privacy.remember_days` aligned if this
   duration is changed in the authentication configuration.
-- `open_canvas_tabs`, `active_canvas_tab`: localStorage used by the editor.
-  Replaced by the application's tab state or cleared through browser settings.
-  Account tab settings also exist on the server, independently of browser storage.
+- `open_canvas_tabs`, `active_canvas_tab`: legacy editor localStorage keys.
+  The website audit on 4 November 2026 moved tab initialisation to the current
+  account's server settings and clears these old browser keys when opening the
+  workspace. The editor also works when browser storage is disabled.
 - `warProjectPropertiesActiveTab`: sessionStorage, active properties tab for the
   lifetime of its browser tab.
 - `webarchitect_cookie_notice`: localStorage, notice version and acknowledgement
@@ -112,9 +113,7 @@ route retaining the original host; `COOKIE_WEBKIT_EXECUTABLE` can select an exis
 local browser wrapper. Screenshots and results are written outside the repository
 under `/tmp/webarchitect-cookie-checks` by default.
 
-The existing `php artisan test` suite cannot start: the pre-existing
-`app/Providers/AppServiceProvider.php` declares `UiConfigurationServiceProvider`
-instead of its own class name and PHP reports a duplicate class declaration.
-That unrelated provider was left unchanged. Browser checks, the production Vite
-build, Blade cache compilation, PHP/JS syntax checks and Pint on the new PHP files
-are the verification for this change.
+At the time of the cookie implementation, the existing PHP test suite could not
+start because `AppServiceProvider.php` declared the wrong class. The subsequent
+website audit on 4 November 2026 fixed that provider and added functional and
+security tests; see `docs/website-audit-1563.md` for the current results.

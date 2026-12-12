@@ -10,6 +10,7 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         <script src="{{ asset('vendor/htmx/htmx-1.9.2.min.js') }}"></script>
+        <link rel="stylesheet" href="{{ asset('css/form-controls.css').'?v='.filemtime(public_path('css/form-controls.css')) }}">
         <x-cookie-assets />
     </head>
     <body class="font-sans text-gray-900 antialiased">

@@ -24,14 +24,14 @@
     >
 @endif
 
-<ul class="nav" style="border-bottom: 2px solid #4e566d; margin-bottom: {{ $scrollable ? '0' : '15px' }}; display: flex; flex-wrap: {{ $scrollable ? 'nowrap' : 'wrap' }}; padding-left: 0; list-style: none; width: {{ $scrollable ? 'max-content' : '100%' }}; min-width: {{ $scrollable ? '100%' : '0' }}; gap: 5px;">
+<ul data-filter-section aria-keyshortcuts="Meta+Shift+E" class="nav" style="border-bottom: 2px solid #4e566d; margin-bottom: {{ $scrollable ? '0' : '15px' }}; display: flex; flex-wrap: {{ $scrollable ? 'nowrap' : 'wrap' }}; padding-left: 0; list-style: none; width: {{ $scrollable ? 'max-content' : '100%' }}; min-width: {{ $scrollable ? '100%' : '0' }}; gap: 5px;">
     @foreach($tabs as $tab)
         @php
             $tabId = $tab['id'] ?? '';
             $tabTitle = $tab['title'] ?? $tabId;
         @endphp
         <li class="nav-item" style="{{ $itemMinWidth ? 'flex: 0 0 auto; min-width: ' . $itemMinWidth . ';' : 'flex: 1;' }} text-align: center; margin-bottom: -2px;">
-            <button class="nav-link"
+            <button class="nav-link" data-filter-tab :data-filter-active="{{ $activeVar }} === '{{ $tabId }}'"
                     type="button"
                     @if($dataAttrName) {{ $dataAttrName }}="{{ $tabId }}" @endif
                     @click.prevent="if (typeof {{ $changeHandler }} === 'function') { {{ $changeHandler }}('{{ $tabId }}') } else { {{ $activeVar }} = '{{ $tabId }}' }"

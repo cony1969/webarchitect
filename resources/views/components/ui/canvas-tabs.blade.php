@@ -4,12 +4,18 @@
         ->pluck('value', 'name')
         ->toArray();
 
-    $savedTabsData = json_decode($userSettings['open_canvas_tabs'] ?? null, true);
+    $savedTabsData = json_decode($userSettings['open_canvas_tabs'] ?? '{}', true);
     
     $initialTabs = $savedTabsData['tabs'] ?? [
         ['id' => 'tab-1', 'title' => 'Hlavný web - Layout', 'mode' => 'layout', 'route' => null]
     ];
-    $initialActiveTab = $savedTabsData['activeTab'] ?? 'tab-1';
+    if (!is_array($initialTabs) || !array_is_list($initialTabs)) $initialTabs = [];
+    $initialTabs = array_values(array_filter($initialTabs, fn ($tab) => is_array($tab)
+        && is_string($tab['id'] ?? null) && is_string($tab['title'] ?? null)
+        && in_array($tab['mode'] ?? null, ['layout', 'page', 'profile', 'component'], true)));
+    if ($initialTabs === []) $initialTabs = [['id' => 'tab-1', 'title' => 'Hlavný web - Layout', 'mode' => 'layout', 'route' => null]];
+    $initialActiveTab = in_array($savedTabsData['activeTab'] ?? null, array_column($initialTabs, 'id'), true)
+        ? $savedTabsData['activeTab'] : $initialTabs[0]['id'];
 
     // 3. Výpočet najvyššieho ID pre počítadlo nových tabov
     $highestIdNum = 1;
@@ -21,21 +27,15 @@
     }
 @endphp
 
-<script>
-    // Bezpečne prenesieme dáta z DB do localStorage ešte pred štartom Alpine
-    localStorage.setItem('open_canvas_tabs', JSON.stringify(@js($initialTabs)));
-    localStorage.setItem('active_canvas_tab', '{{ $initialActiveTab }}');
-</script>
+<script>try { localStorage.removeItem('open_canvas_tabs'); localStorage.removeItem('active_canvas_tab'); } catch {}</script>
 
 @props(['slot' => ''])
 
 <div class="canvas-tabs-wrapper" 
      style="flex: 1; display: flex; flex-direction: column; overflow: hidden; height: 100%; position: relative;"
      x-data="{
-         tabs: JSON.parse(localStorage.getItem('open_canvas_tabs')) || [
-             { id: 'tab-1', title: 'Hlavný web - Layout', mode: 'layout', route: null }
-         ],
-         activeTab: localStorage.getItem('active_canvas_tab') || 'tab-1',
+         tabs: @js($initialTabs),
+         activeTab: @js($initialActiveTab),
          tabCounter: {{ $highestIdNum }},
          hoveredElement: 'Pracovná plocha (Canvas)',
 
@@ -43,7 +43,7 @@
 
          persistTabsToDb() {
              // Spustí sa asynchrónne na pozadí iba pri reálnej akcii používateľa
-             fetch('{{ route('profile.save-tabs') }}', {
+             window.workspaceFetch('{{ route('profile.save-tabs') }}', {
                  method: 'POST',
                  headers: {
                      'Content-Type': 'application/json',
@@ -133,10 +133,11 @@
              const detail = event && event.detail ? event.detail : {};
              const title = detail && detail.title ? detail.title : 'Nová stránka';
              const mode = detail && (detail.mode || detail.type) ? (detail.mode || detail.type) : 'page';
-             const route = detail && (detail.route || (detail.page && (detail.page.route || detail.page.url)))
+             let route = detail && (detail.route || (detail.page && (detail.page.route || detail.page.url)))
                  ? (detail.route || (detail.page && (detail.page.route || detail.page.url)))
                  : null;
 
+             route = window.workspaceSafeRoute(route);
              this.addTab(title, mode, false, route, detail);
          },
 
@@ -144,7 +145,7 @@
 closeTab(tabId, e) {
     e.stopPropagation();
     if (this.tabs.length <= 1) {
-        alert('Editor musí mať otvorenú aspoň jednu pracovnú plochu.');
+        window.workspaceNotice('Editor musí mať otvorenú aspoň jednu pracovnú plochu.');
         return;
     }
     let index = this.tabs.findIndex(t => t.id === tabId);
@@ -161,11 +162,11 @@ closeTab(tabId, e) {
          // Namiesto persistTabsToDb() to premenujte na persistTabs()
          persistTabs() {
              // 1. Uložíme lokálne do prehliadača
-             localStorage.setItem('open_canvas_tabs', JSON.stringify(this.tabs));
-             localStorage.setItem('active_canvas_tab', this.activeTab);
+
+
 
              // 2. Odošleme asynchrónne na backend do DB
-             fetch('{{ route('profile.save-tabs') }}', {
+             window.workspaceFetch('{{ route('profile.save-tabs') }}', {
                  method: 'POST',
                  headers: {
                      'Content-Type': 'application/json',
@@ -199,10 +200,14 @@ closeTab(tabId, e) {
     @add-new-tab.window="handleAddNewTab($event)"
 >
     <!-- 1. LIŠTA TABS -->
-    <div class="canvas-tabs-bar" style="background: #242936; padding: 0px; display: flex; align-items: center; gap: 15px; border-bottom: 2px solid #4e566d; flex: 0 0 auto;">
+    <div role="tablist" aria-label="Pracovné plochy" class="canvas-tabs-bar" data-filter-section aria-keyshortcuts="Meta+Shift+E" style="background: #242936; padding: 0px; display: flex; align-items: center; gap: 15px; border-bottom: 2px solid #4e566d; flex: 0 0 auto;">
         <template x-for="(tab, tabIndex) in tabs" :key="(tab.id || 'tab') + '-' + tabIndex">
 						<!-- Pôvodne tam bolo @click="activeTab = tab.id" -->
-						<div @click="setActiveTab(tab.id)"
+						<div role="tab" :id="'canvas-tab-' + tab.id" :aria-selected="activeTab === tab.id" :aria-controls="'canvas-' + tab.id" :tabindex="activeTab === tab.id ? 0 : -1"
+                             @keydown.enter.self="setActiveTab(tab.id)" @keydown.space.prevent.self="setActiveTab(tab.id)"
+                             @keydown.arrow-right.prevent="setActiveTab(tabs[(tabIndex + 1) % tabs.length].id); $nextTick(() => $el.parentElement.querySelectorAll('[role=tab]')[(tabIndex + 1) % tabs.length].focus())"
+                             @keydown.arrow-left.prevent="setActiveTab(tabs[(tabIndex + tabs.length - 1) % tabs.length].id); $nextTick(() => $el.parentElement.querySelectorAll('[role=tab]')[(tabIndex + tabs.length - 1) % tabs.length].focus())"
+                             @click="setActiveTab(tab.id)"
 								:style="{
 										color: activeTab === tab.id ? '#fff' : '#8a94ad',
                      borderBottom: activeTab === tab.id ? '2px solid #3bc0c3' : '2px solid transparent',
@@ -214,7 +219,7 @@ closeTab(tabId, e) {
             >
                 <x-ui.button 
                     style="color: #ef4444; font-size: 14px; width: 14px; height: 14px; border-radius: 3px;"
-                    click="closeTab(tab.id, $event)"
+                    aria-label="Zavrieť pracovnú plochu" click="closeTab(tab.id, $event)"
                     @mouseover="$el.style.background='rgba(239, 68, 68, 0.2)'"
                     @mouseout="$el.style.background='transparent'"
                 >
@@ -228,7 +233,7 @@ closeTab(tabId, e) {
 
         <x-ui.button 
             style="color: #3bc0c3; font-size: 14px; padding: 8px 10px; margin-bottom: -2px;"
-            click="addTab('Nová plocha', 'page')"
+            data-filter-navigation-skip aria-label="Pridať pracovnú plochu" click="addTab('Nová plocha', 'page')"
             @mouseover="$el.style.color='#fff'"
             @mouseout="$el.style.color='#3bc0c3'"
         >
@@ -242,7 +247,7 @@ closeTab(tabId, e) {
          @mousemove="updateInspector($event)"
     >
         <template x-for="(tab, tabIndex) in tabs" :key="(tab.id || 'canvas') + '-canvas-' + tabIndex">
-            <div x-show="activeTab === tab.id"
+            <div role="tabpanel" :aria-labelledby="'canvas-tab-' + tab.id" x-show="activeTab === tab.id"
                  :id="'canvas-' + tab.id"
                  class="editor-canvas shadow-sm"
                  :style="{
@@ -255,11 +260,11 @@ closeTab(tabId, e) {
                  style="width: 100%; background-size: 20px 20px; border-radius: 4px; box-sizing: border-box; position: relative; transition: all 0.3s ease; margin-top: 20px;"
             >
                 <template x-if="tab.mode === 'profile'">
-                    <div x-html="document.getElementById('html-profile-tab-template')?.innerHTML" style="width: 100%;"></div>
+                    <iframe src="{{ route('profile.edit', absolute: false) }}" title="Môj profil" style="width:100%;height:calc(100dvh - 220px);border:0"></iframe>
                 </template>
 
                 <template x-if="tab.mode !== 'profile' && tab.route">
-                    <iframe :src="tab.route" 
+                    <iframe :src="window.workspaceSafeRoute(tab.route)" title="Náhľad stránky"
                             style="width: 100%; height: calc(100vh - 250px); border: none; background: transparent; border-radius: 4px;">
                     </iframe>
                 </template>

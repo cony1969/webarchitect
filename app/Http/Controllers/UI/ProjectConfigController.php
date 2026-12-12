@@ -3,43 +3,60 @@
 namespace App\Http\Controllers\UI;
 
 use App\Http\Controllers\Controller;
+use App\Services\UserUiState;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class ProjectConfigController extends Controller
 {
-    public function save(Request $request)
+    public function saveProjects(Request $request, UserUiState $state): JsonResponse
+    {
+        $validated = $request->validate(['projects' => ['present', 'array', 'list', 'max:500']]);
+        $this->validateItems($validated['projects'], 'projects');
+        $state->save('projects', $validated['projects']);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function saveLayouts(Request $request, UserUiState $state): JsonResponse
     {
         try {
-            $baseDir = '/data/d/4/d4f1af97-73d7-4842-9f8a-d4679c7e0428/pokerclub.sk/sub/war/config/ui';
-            $directoryPath = "{$baseDir}/content";
-            $filePath = "{$directoryPath}/projects.json";
+            $payload = json_decode($request->getContent(), flags: JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw ValidationException::withMessages(['items' => 'Očakáva sa platný JSON zoznam.']);
+        }
+        if (! is_array($payload)) {
+            throw ValidationException::withMessages(['items' => 'Očakáva sa JSON zoznam.']);
+        }
+        $items = $request->json()->all();
+        Validator::make(['items' => $items], ['items' => ['present', 'array', 'list', 'max:500']])->validate();
+        $this->validateItems($items, 'layouts');
+        $state->save('layouts', $items);
 
-            if (!File::exists($directoryPath)) {
-                File::makeDirectory($directoryPath, 0755, true, true);
+        return response()->json(['success' => true]);
+    }
+
+    private function validateItems(array $items, string $type): void
+    {
+        $schema = app(UserUiState::class)->schema($type);
+        $rules = [
+            '*.id' => ['required', 'string', 'max:160', 'distinct'],
+            '*.deleted_at' => ['nullable', 'date'],
+        ];
+        foreach ($schema['fields'] as $field) {
+            $rules['*.'.$field['name']] = [$field['required'] ? 'required' : 'nullable', 'string', 'max:'.$field['max']];
+        }
+        $children = ['projects' => 'domains', 'domains' => 'pages'][$type] ?? null;
+        if ($children) {
+            $rules['*.'.$children] = ['present', 'array', 'list', 'max:500'];
+        }
+        Validator::make($items, $rules)->validate();
+        if ($children) {
+            foreach ($items as $item) {
+                $this->validateItems($item[$children], $children);
             }
-
-            // Načtení surového JSON obsahu z těla požadavku
-            $jsonRaw = $request->getContent();
-            $projects = json_decode($jsonRaw, true);
-
-            if (!is_array($projects)) {
-                $projects = [];
-            }
-
-            // Zápis validního naformátovaného JSON-u do souboru
-            File::put($filePath, json_encode($projects, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Projekty úspešne uložené do súboru.'
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Nepodarilo sa uložiť súbor: ' . $e->getMessage()
-            ], 500);
         }
     }
 }

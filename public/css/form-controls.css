@@ -1,0 +1,20 @@
+/* Scoped Bootstrap form-check appearance; preserve the existing authentication theme. */
+.form-check .form-check-input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 1em;
+    height: 1em;
+    min-width: 1em;
+    border: 1px solid #a4b1cd;
+    border-radius: .25em;
+    background-color: #151922;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+.form-check .form-check-input:checked {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+.form-check .form-check-input:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }

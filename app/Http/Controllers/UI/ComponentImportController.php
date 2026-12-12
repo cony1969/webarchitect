@@ -3,12 +3,41 @@
 namespace App\Http\Controllers\UI;
 
 use App\Http\Controllers\Controller;
+use App\Models\UserSetting;
+use App\Services\UserUiState;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class ComponentImportController extends Controller
 {
+    public function archive(Request $request, UserUiState $state): JsonResponse
+    {
+        $data = $request->validate([
+            'tab' => ['required', 'string', 'max:80'],
+            'category' => ['required', 'string', 'max:120'],
+            'id' => ['required', 'string', 'max:160'],
+        ]);
+        $found = null;
+        foreach ($state->components(true)[$data['tab']] ?? [] as $group) {
+            if ($group['category'] === $data['category']) {
+                $found = collect($group['items'])->firstWhere('id', $data['id']);
+                if ($found) {
+                    break;
+                }
+            }
+        }
+        abort_unless($found, 404);
+        $archive = json_decode(UserSetting::get('component_archive', '{}'), true) ?: [];
+        $archive[$data['tab'].'|'.$data['category'].'|'.$data['id']] = [
+            'item' => $found,
+            'deleted_at' => now()->toIso8601String(),
+        ];
+        UserSetting::set('component_archive', json_encode($archive, JSON_THROW_ON_ERROR));
+
+        return response()->json(['success' => true]);
+    }
+
     public function load(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -30,18 +59,21 @@ class ComponentImportController extends Controller
             ], 422);
         }
 
-        $fullPath = base_path('config/ui/components/' . $relativeFilePath);
-        if (!is_file($fullPath)) {
+        $fullPath = $this->componentDirectory().'/'.$relativeFilePath;
+        if (! is_file($fullPath)) {
+            $fullPath = base_path('config/ui/components/'.$relativeFilePath);
+        }
+        if (! is_file($fullPath)) {
             return response()->json([
                 'success' => true,
                 'exists' => false,
-                'file' => 'config/ui/components/' . $relativeFilePath,
+                'file' => 'config/ui/components/'.$relativeFilePath,
             ]);
         }
 
         $raw = (string) file_get_contents($fullPath);
         $decoded = json_decode($raw, true);
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             return response()->json([
                 'success' => false,
                 'message' => 'JSON komponentu je neplatny.',
@@ -53,7 +85,7 @@ class ComponentImportController extends Controller
         return response()->json([
             'success' => true,
             'exists' => true,
-            'file' => 'config/ui/components/' . $relativeFilePath,
+            'file' => 'config/ui/components/'.$relativeFilePath,
             'content' => $safeEncoded !== false ? $safeEncoded : $raw,
             'name' => (string) ($decoded['name'] ?? ''),
             'slug' => (string) ($decoded['slug'] ?? pathinfo($relativeFilePath, PATHINFO_FILENAME)),
@@ -64,10 +96,10 @@ class ComponentImportController extends Controller
     public function import(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:'.app(UserUiState::class)->schema('components')['fields'][0]['max']],
             'slug' => ['required', 'string', 'max:160'],
-            'html' => ['nullable', 'string'],
-            'json_content' => ['nullable', 'string'],
+            'html' => ['nullable', 'string', 'max:2097152'],
+            'json_content' => ['nullable', 'string', 'max:2097152'],
             'tab' => ['nullable', 'string', 'max:80'],
             'category' => ['nullable', 'string', 'max:120'],
             'target_path' => ['nullable', 'string', 'max:200'],
@@ -87,7 +119,7 @@ class ComponentImportController extends Controller
 
         if ($jsonContent !== '') {
             $decodedContent = json_decode($jsonContent, true);
-            if (!is_array($decodedContent)) {
+            if (! is_array($decodedContent)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'JSON obsah nie je validny.',
@@ -117,13 +149,13 @@ class ComponentImportController extends Controller
             }
         }
 
-        $baseDir = base_path('config/ui/components');
+        $baseDir = $this->componentDirectory();
         $relativePath = $this->sanitizeRelativePath((string) ($validated['target_path'] ?? ''));
         $targetDir = $relativePath !== ''
-            ? $baseDir . DIRECTORY_SEPARATOR . $relativePath
+            ? $baseDir.DIRECTORY_SEPARATOR.$relativePath
             : $baseDir;
 
-        if (!is_dir($targetDir) && !mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
+        if (! is_dir($targetDir) && ! mkdir($targetDir, 0755, true) && ! is_dir($targetDir)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Nepodarilo sa vytvorit cielovy priecinok.',
@@ -137,7 +169,7 @@ class ComponentImportController extends Controller
             'objects' => count($objects) === 1 ? $objects[0] : $objects,
         ];
 
-        $filePath = $targetDir . DIRECTORY_SEPARATOR . $slug . '.json';
+        $filePath = $targetDir.DIRECTORY_SEPARATOR.$slug.'.json';
 
         $encoded = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($encoded === false) {
@@ -154,7 +186,7 @@ class ComponentImportController extends Controller
             ], 500);
         }
 
-        $treePath = ($relativePath !== '' ? $relativePath . '/' : '') . $slug . '.json';
+        $treePath = ($relativePath !== '' ? $relativePath.'/' : '').$slug.'.json';
         $this->upsertTreeItem(
             (string) ($validated['tab'] ?? 'other'),
             (string) ($validated['category'] ?? ''),
@@ -166,7 +198,7 @@ class ComponentImportController extends Controller
         return response()->json([
             'success' => true,
             'slug' => $slug,
-            'file' => 'config/ui/components/' . $treePath,
+            'file' => 'config/ui/components/'.$treePath,
         ]);
     }
 
@@ -177,24 +209,16 @@ class ComponentImportController extends Controller
             $tabKey = 'other';
         }
 
-        $treeFile = base_path('config/ui/content/components.json');
-        $tree = [];
+        $tree = json_decode(UserSetting::get('component_library', '{}'), true) ?: [];
 
-        if (is_file($treeFile)) {
-            $decoded = json_decode((string) file_get_contents($treeFile), true);
-            if (is_array($decoded)) {
-                $tree = $decoded;
-            }
-        }
-
-        if (!isset($tree[$tabKey]) || !is_array($tree[$tabKey])) {
+        if (! isset($tree[$tabKey]) || ! is_array($tree[$tabKey])) {
             $tree[$tabKey] = [];
         }
 
         $categoryName = trim($category);
-        if ($categoryName === '' && !empty($tree[$tabKey])) {
+        if ($categoryName === '' && ! empty($tree[$tabKey])) {
             $first = $tree[$tabKey][0] ?? null;
-            if (is_array($first) && !empty($first['category'])) {
+            if (is_array($first) && ! empty($first['category'])) {
                 $categoryName = (string) $first['category'];
             }
         }
@@ -211,7 +235,7 @@ class ComponentImportController extends Controller
         }
 
         if ($categoryIndex === null) {
-            if (!empty($tree[$tabKey]) && isset($tree[$tabKey][0]) && is_array($tree[$tabKey][0])) {
+            if (! empty($tree[$tabKey]) && isset($tree[$tabKey][0]) && is_array($tree[$tabKey][0])) {
                 $categoryIndex = 0;
                 $categoryName = (string) ($tree[$tabKey][0]['category'] ?? $categoryName);
             } else {
@@ -223,11 +247,11 @@ class ComponentImportController extends Controller
             }
         }
 
-        if (!isset($tree[$tabKey][$categoryIndex]['items']) || !is_array($tree[$tabKey][$categoryIndex]['items'])) {
+        if (! isset($tree[$tabKey][$categoryIndex]['items']) || ! is_array($tree[$tabKey][$categoryIndex]['items'])) {
             $tree[$tabKey][$categoryIndex]['items'] = [];
         }
 
-        $itemId = 'import-' . $slug;
+        $itemId = 'import-'.$slug;
         $newItem = [
             'id' => $itemId,
             'name' => $name,
@@ -236,7 +260,7 @@ class ComponentImportController extends Controller
 
         $updated = false;
         foreach ($tree[$tabKey][$categoryIndex]['items'] as $idx => $item) {
-            if (!is_array($item)) {
+            if (! is_array($item)) {
                 continue;
             }
 
@@ -250,14 +274,19 @@ class ComponentImportController extends Controller
             }
         }
 
-        if (!$updated) {
+        if (! $updated) {
             $tree[$tabKey][$categoryIndex]['items'][] = $newItem;
         }
 
         $encodedTree = json_encode($tree, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($encodedTree !== false) {
-            @file_put_contents($treeFile, $encodedTree);
+            UserSetting::set('component_library', $encodedTree);
         }
+    }
+
+    private function componentDirectory(): string
+    {
+        return storage_path('app/private/ui/users/'.auth()->id().'/components');
     }
 
     private function sanitizeRelativePath(string $path): string
@@ -288,7 +317,7 @@ class ComponentImportController extends Controller
             return '';
         }
 
-        return ($safePath !== '' ? $safePath . '/' : '') . $safeSlug . '.json';
+        return ($safePath !== '' ? $safePath.'/' : '').$safeSlug.'.json';
     }
 
     private function sanitizeRelativeFilePath(string $path): string
@@ -312,7 +341,7 @@ class ComponentImportController extends Controller
             return '';
         }
 
-        return implode('/', $safe) . '.json';
+        return implode('/', $safe).'.json';
     }
 
     private function htmlToObjects(string $html): array
@@ -320,12 +349,12 @@ class ComponentImportController extends Controller
         $dom = new \DOMDocument('1.0', 'UTF-8');
 
         libxml_use_internal_errors(true);
-        $wrappedHtml = '<div id="__import_root__">' . $html . '</div>';
-        $dom->loadHTML('<?xml encoding="utf-8" ?>' . $wrappedHtml, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        $wrappedHtml = '<div id="__import_root__">'.$html.'</div>';
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$wrappedHtml, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
         libxml_clear_errors();
 
         $root = $dom->getElementById('__import_root__');
-        if (!$root) {
+        if (! $root) {
             return [];
         }
 
@@ -355,6 +384,7 @@ class ComponentImportController extends Controller
         foreach ($element->childNodes as $child) {
             if ($child instanceof \DOMElement) {
                 $contentItems[] = $this->elementToObject($child);
+
                 continue;
             }
 
@@ -366,7 +396,7 @@ class ComponentImportController extends Controller
             }
         }
 
-        if (!empty($contentItems)) {
+        if (! empty($contentItems)) {
             if (count($contentItems) === 1 && is_string($contentItems[0])) {
                 $object['content'] = $contentItems[0];
             } else {

@@ -1,8 +1,10 @@
+@php $listSchema = app(\App\Services\UserUiState::class)->schema('projects'); @endphp
 @props(['layout' => [], 'projectsData' => []])
 {{-- @dd($projectsData, 'Projects data passed to sidebar-left/projects.blade.php'); --}}
 <section class="sidebar-block block-bottom" 
          style="flex: 1; display: flex; flex-direction: column; overflow: hidden;"
          x-data="{
+             ...window.workspaceListMethods('projects'),
              projects: window.sidebarProjectsData || [],
              selectedProject: window.sidebarProjectsTreeState && window.sidebarProjectsTreeState.selectedProject ? window.sidebarProjectsTreeState.selectedProject : null,
              selectedDomain: window.sidebarProjectsTreeState && window.sidebarProjectsTreeState.selectedDomain ? window.sidebarProjectsTreeState.selectedDomain : null,
@@ -38,6 +40,8 @@
 
              // Zavolá globálny modal z engine.blade.php
              triggerModal() {
+                 if (!window.workspaceListSchemas.projects.actions.includes('create')) return;
+                 this.editingItem = null;
                  let title = 'Pridat nový projekt';
                  this.modalMode = 'project';
 
@@ -51,12 +55,18 @@
 
                  // Vyvolanie globálnej udalosti, ktorú modal zachytí
                  window.dispatchEvent(new CustomEvent('open-engine-modal', {
-                     detail: { title: title, callback: 'project-modal-submit' }
+                     detail: { title: title, callback: 'project-modal-submit', field: window.workspaceListSchemas[this.modalMode === 'project' ? 'projects' : this.modalMode === 'domain' ? 'domains' : 'pages'].fields[0] }
                  }));
              },
 
              // Spracovanie dát po kliknutí na Uložiť v modale
              handleInflow(name) {
+                 if (this.editingItem) {
+                     this.editingItem.name = name;
+                     this.editingItem = null;
+                     this.saveToDb();
+                     return;
+                 }
                  if (this.modalMode === 'page') {
                      let proj = this.projects.find(p => p.id === this.selectedProject);
                      if (proj) {
@@ -170,9 +180,15 @@
              },
 
              saveToDb() {
-                 this.projects = this.normalizeProjects(this.projects);
+                 for (const project of this.projects) {
+                     project.id = this.normalizeId('project', project.id);
+                     for (const domain of project.domains) {
+                         domain.id = this.normalizeId('domain', domain.id);
+                         for (const page of domain.pages) page.id = this.normalizeId('page', page.id);
+                     }
+                 }
 
-                 fetch('/api/ui/save-projects', {
+                 window.workspaceFetch('/api/ui/save-projects', {
                      method: 'POST',
                      headers: {
                          'Content-Type': 'application/json',
@@ -190,68 +206,50 @@
          @project-properties-save.window="saveToDb()"
 >
     <!-- Plusko plynule odpáli globálny vycentrovaný modal -->
-    <x-ui.block-header :title="$layout['blocks']['block_3']['title'] ?? 'Projekty'" click="triggerModal()" />
+    <x-ui.block-header :title="$listSchema['title']" click="triggerModal()" />
     
+    <div class="d-flex justify-content-end p-2" data-filter-section aria-keyshortcuts="Meta+Shift+E">
+        <input type="search" class="form-control form-control-sm" aria-label="Vyhľadať položku" placeholder="Hľadať" x-model="search" style="max-width:180px">
+    </div>
     <div class="block-content" style="padding: 10px 15px; flex: 1; overflow-y: auto; color: #fff; font-size: 13px; user-select: none;">
-        <template x-for="project in projects" :key="project.id">
+        <template x-for="project in visibleItems(projects)" :key="project.id">
             <div style="margin-bottom: 8px;">
                 <!-- 1. ÚROVEŇ: PROJEKT -->
-                <div @click="selectProject(project.id)" 
+                <div role="button" tabindex="0" @keydown.enter.self="selectProject(project.id)" @keydown.space.prevent.self="selectProject(project.id)" @click="selectProject(project.id)"
                      :style="{ color: selectedProject === project.id ? '#3bc0c3' : '#fff' }"
                      style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: bold; padding: 4px 0;">
                     <span x-text="selectedProject === project.id ? '▼' : '►'" style="font-size: 9px; width: 10px;"></span>
                     <span>📁</span>
+                    <button type="button" class="btn btn-sm p-0 text-info" aria-label="Upraviť položku" @click.stop="editItem(project, 'projects')">✎</button>
                     <span x-text="project.name"></span>
-                    <span title="Zmazat"
-                          aria-label="Zmazat"
-                          style="display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; opacity: 0.9; margin-left: auto; pointer-events: none; color: #ef4444;">
-                        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                            <path d="M2.5 4H13.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                            <path d="M6 2.8H10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                            <path d="M4 4.5L4.6 13H11.4L12 4.5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
+                    <button type="button" class="btn btn-sm p-0 text-danger ms-auto" aria-label="Odstrániť položku" @click.stop="deleteItem(project)">✕</button>
                 </div>
 
                 <!-- 2. ÚROVEŇ: DOMÉNY -->
                 <div x-show="selectedProject === project.id" style="padding-left: 18px; margin-top: 2px;">
-                    <template x-for="domain in project.domains" :key="domain.id">
+                    <template x-for="domain in project.domains.filter(item => !item.deleted_at)" :key="domain.id">
                         <div style="margin-bottom: 4px;">
-                            <div @click="selectDomain(domain.id, $event)"
+                            <div role="button" tabindex="0" @keydown.enter.self="selectDomain(domain.id, $event)" @keydown.space.prevent.self="selectDomain(domain.id, $event)" @click="selectDomain(domain.id, $event)"
                                  :style="{ color: selectedDomain === domain.id ? '#3bc0c3' : '#8a94ad' }"
                                  style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; padding: 2px 0;">
                                 <span x-text="selectedDomain === domain.id ? '▼' : '►'" style="font-size: 9px; width: 10px;"></span>
                                 <span>🌐</span>
-                                <span x-text="domain.name"></span>
-                                <span title="Zmazat"
-                                      aria-label="Zmazat"
-                                      style="display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; opacity: 0.9; margin-left: auto; pointer-events: none; color: #ef4444;">
-                                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                        <path d="M2.5 4H13.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                                        <path d="M6 2.8H10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                                        <path d="M4 4.5L4.6 13H11.4L12 4.5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-                                    </svg>
-                                </span>
+                                <button type="button" class="btn btn-sm p-0 text-info" aria-label="Upraviť položku" @click.stop="editItem(domain, 'domains')">✎</button>
+                    <span x-text="domain.name"></span>
+                                <button type="button" class="btn btn-sm p-0 text-danger ms-auto" aria-label="Odstrániť položku" @click.stop="deleteItem(domain)">✕</button>
                             </div>
 
                             <!-- 3. ÚROVEŇ: STRÁNKY -->
                             <div x-show="selectedDomain === domain.id" style="padding-left: 18px; margin-top: 2px; display: flex; flex-direction: column; gap: 4px;">
-                                <template x-for="page in domain.pages" :key="page.id">
+                                <template x-for="page in domain.pages.filter(item => !item.deleted_at)" :key="page.id">
                                     <div :style="{ background: selectedPage === page.id ? '#3b82f6' : '#2a2e3d' }"
                                          style="display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 3px; font-size: 12px; color: #fff; cursor: pointer;"
-                                         @click="selectPage(page, domain, project, $event)"
+                                         role="button" tabindex="0" @keydown.enter.self="selectPage(page, domain, project, $event)" @keydown.space.prevent.self="selectPage(page, domain, project, $event)" @click="selectPage(page, domain, project, $event)"
                                     >
                                         <span>📄</span>
-                                        <span x-text="page.name"></span>
-                                        <span title="Zmazat"
-                                              aria-label="Zmazat"
-                                                style="display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; opacity: 0.9; margin-left: auto; pointer-events: none; color: #ef4444;">
-                                            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                                <path d="M2.5 4H13.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                                                <path d="M6 2.8H10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                                                <path d="M4 4.5L4.6 13H11.4L12 4.5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-                                            </svg>
-                                        </span>
+                                        <button type="button" class="btn btn-sm p-0 text-info" aria-label="Upraviť položku" @click.stop="editItem(page, 'pages')">✎</button>
+                    <span x-text="page.name"></span>
+                                        <button type="button" class="btn btn-sm p-0 text-danger ms-auto" aria-label="Odstrániť položku" @click.stop="deleteItem(page)">✕</button>
                                     </div>
                                 </template>
                             </div>

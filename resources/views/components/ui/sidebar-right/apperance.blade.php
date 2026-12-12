@@ -1,7 +1,7 @@
 @props(['layout' => []])
 
 <section class="sidebar-block" style="flex: 1; display: flex; flex-direction: column;" x-data="{ rightTab: 'templates' }">
-    <x-ui.block-header title="Vzhľad" click="alert('Možnosti vzhľadu')" />
+    <x-ui.block-header title="Vzhľad" click="window.workspaceNotice('Možnosti vzhľadu')" />
     
     <div class="block-content" style="padding: 0 15px; flex: 1; display: flex; flex-direction: column; overflow: hidden;">
         <ul class="nav" style="border-bottom: 2px solid #4e566d; margin-bottom: 15px; display: flex; padding-left: 0; list-style: none; width: 100%; flex: 0 0 auto;">

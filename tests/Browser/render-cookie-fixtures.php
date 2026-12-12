@@ -28,6 +28,10 @@ $directory = getenv('COOKIE_ARTIFACT_DIR') ?: sys_get_temp_dir().'/webarchitect-
 if (! is_dir($directory)) {
     mkdir($directory, 0700, true);
 }
+if (! is_dir($directory.'/compiled-views')) {
+    mkdir($directory.'/compiled-views', 0700, true);
+}
+config(['view.compiled' => $directory.'/compiled-views']);
 file_put_contents($directory.'/workspace.html', view('dashboard')->render());
 file_put_contents($directory.'/profile.html', view('profile.edit')->render());
 echo "Rendered workspace and profile with an in-memory user; no database or form changes.\n";

@@ -46,8 +46,8 @@
 
                     <!-- Prvky pod vygenerovanými inputmi zostávajú v slote -->
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-                        <label for="remember_me" style="display: flex; align-items: center; color: #7885a0; font-size: 13px; cursor: pointer; user-select: none;">
-                            <input id="remember_me" type="checkbox" name="remember" style="margin-right: 8px; cursor: pointer; accent-color: #3b82f6;">
+                        <label class="form-check" for="remember_me" style="display: flex; align-items: center; color: #7885a0; font-size: 13px; cursor: pointer; user-select: none;">
+                            <input class="form-check-input" id="remember_me" type="checkbox" name="remember" style="margin-right: 8px; cursor: pointer; accent-color: #3b82f6;">
                             <span>Zapamätať si ma</span>
                         </label>
 

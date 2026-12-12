@@ -1,0 +1,17 @@
+{
+  "title": "Layouts",
+  "actions": [
+    "create",
+    "update",
+    "soft-delete"
+  ],
+  "fields": [
+    {
+      "name": "name",
+      "label": "Názov položky",
+      "component": "text",
+      "required": true,
+      "max": 120
+    }
+  ]
+}

@@ -1,15 +1,3 @@
-@php
-    $appLayoutName = config('ui.app.layout', 'sidebar');
-    $fullPath = config_path("ui/layouts/{$appLayoutName}.json");
-    
-    echo "<!-- DEBUG:
-    Zvolený layout z app.json: " . var_export($appLayoutName, true) . "
-    Hľadaná cesta na servery: " . $fullPath . "
-    Existuje ten súbor?: " . (file_exists($fullPath) ? 'ÁNO' : 'NIE') . "
-    Aktuálny config ui.layout: " . var_export(config('ui.layout'), true) . "
-    -->";
-@endphp
-
 <!DOCTYPE html>
 <html lang="sk">
 <head>
@@ -21,6 +9,7 @@
         body { margin: 0; font-family: Arial, sans-serif; background-color: #f4f5f8; }
     </style>
     <x-cookie-assets />
+<script defer src="{{ asset('js/filter-navigation.js') }}?v={{ filemtime(public_path('js/filter-navigation.js')) }}"></script>
 </head>
 <body>
 

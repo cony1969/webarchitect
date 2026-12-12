@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 
-class UiConfigurationServiceProvider extends ServiceProvider
+class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
@@ -17,7 +17,7 @@ class UiConfigurationServiceProvider extends ServiceProvider
 
         if (file_exists($path)) {
             $config = json_decode(file_get_contents($path), true);
-            
+
             // Uložíme dáta do runtime konfigurácie Laravelu pod kľúč 'ui.app'
             config(['ui.app' => $config]);
         }

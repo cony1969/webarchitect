@@ -3,7 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name', 'Web Architect') }} - Engine</title>
+    <title>Web Architect – vizuálny CMS</title>
+    <meta name="description" content="Web Architect: vizuálny návrh a správa webových stránok, projektov a opakovane použiteľných komponentov.">
     
     <style>
         body {
@@ -58,7 +59,7 @@
             -webkit-text-fill-color: transparent;
         }
         .hero p {
-            color: #7885a0;
+            color: #a4b1cd;
             font-size: 18px;
             line-height: 1.6;
             margin: 0 0 35px 0;
@@ -89,7 +90,7 @@
         }
         .feature-card p {
             font-size: 14px;
-            color: #7885a0;
+            color: #a4b1cd;
             margin: 0;
             line-height: 1.5;
         }
@@ -128,7 +129,7 @@
         .footer {
             text-align: center;
             padding: 25px;
-            color: #4e566d;
+            color: #a4b1cd;
             font-size: 13px;
             border-top: 1px solid #1e222d;
             background: #151922;
@@ -162,7 +163,7 @@
                     <a href="{{ url('/dashboard') }}" class="btn btn-primary">Otvoriť Workspace</a>
                 @else
                     <a href="{{ route('login') }}" class="btn btn-primary">Začať budovať</a>
-                    <a href="https://github.com" target="_blank" class="btn btn-secondary">Dokumentácia</a>
+
                 @endauth
             </div>
         </section>

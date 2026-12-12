@@ -11,6 +11,7 @@
 
     $profileConfig = [
         'action' => route('profile.update'),
+        'method' => 'PATCH',
         'target' => '#profile-form-container',
         'swap' => 'innerHTML'
     ];
@@ -40,6 +41,8 @@
 <html lang="sk">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Môj profil – Web Architect</title>
     <!-- Načítanie rovnakého CSS (napr. Tailwind/Bootstrap), aké používa celá aplikácia -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="{{ asset('js/htmx.min.js') }}"></script>
@@ -76,14 +79,14 @@
                     <h4 style="color: #ffffff; font-size: 14px; font-weight: 600; margin: 0 0 5px 0;">Rozloženie prostredia</h4>
                     <p style="color: #7885a0; font-size: 12px; margin: 0 0 15px 0;">Ak máš rozhádzané šírky a výšky bočných panelov, môžeš ich vrátiť na pôvodné hodnoty.</p>
                     
-                    <button hx-post="{{ route('profile.reset-layout') }}"
-                            hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'
-                            hx-on::after-request="window.location.reload();"
-                            style="padding: 10px 16px; background-color: #2a2e3d; color: #ff4d4d; border: 1px solid #2d3446; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.2s;"
+                    <form method="POST" action="{{ route('profile.reset-layout') }}">
+                        @csrf
+                        <button type="submit"                             style="padding: 10px 16px; background-color: #2a2e3d; color: #ff4d4d; border: 1px solid #2d3446; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.2s;"
                             onmouseover="this.style.background='#343a4c'" 
                             onmouseout="this.style.background='#2a2e3d'">
                         Obnoviť predvolené rozmery panelov
                     </button>
+                    </form>
                 </div>
             </div>
         </div>

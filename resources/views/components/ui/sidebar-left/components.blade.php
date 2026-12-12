@@ -5,10 +5,10 @@
 <section class="sidebar-block" 
          :style="{ height: blockTopHeight + 'px' }"
          x-data="{ 
-             activeTab: '{{ $savedTab }}',
+             activeTab: @js($savedTab),
              changeTab(tabId) {
                  this.activeTab = tabId;
-                 fetch('/sidebar/save-setting', {
+                 window.workspaceFetch('/sidebar/save-setting', {
                      method: 'POST',
                      headers: {
                          'Content-Type': 'application/json',

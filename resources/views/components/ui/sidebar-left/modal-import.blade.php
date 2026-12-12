@@ -6,6 +6,7 @@
     'initialHtml' => "<div class=\"component\">\n  <h3>Novy komponent</h3>\n  <p>Sem vlozte HTML obsah...</p>\n</div>",
 ])
 
+@php $componentSchema = app(\App\Services\UserUiState::class)->schema('components'); @endphp
 <div id="{{ $id }}"
      x-data="{
          show: false,
@@ -56,6 +57,7 @@
          },
 
          open(detail = {}) {
+             this.returnFocus = document.activeElement;
              this.show = true;
              this.editorMode = 'import';
              this.activeTab = detail.tab || '';
@@ -114,7 +116,7 @@
                      this.showInfo('JSON neexistuje, spusteny import rezim.');
                  }
              } catch (error) {
-                 alert(error.message || 'Nacitavanie JSON zlyhalo.');
+                 window.workspaceNotice(error.message || 'Nacitavanie JSON zlyhalo.');
              } finally {
                  this.loading = false;
              }
@@ -127,7 +129,7 @@
          async save() {
              this.syncSlug();
              if (!this.componentName || !this.componentSlug || !this.componentHtml) {
-                 alert('Vypln nazov, slug a obsah.');
+                 window.workspaceNotice('Vypln nazov, slug a obsah.');
                  return;
              }
 
@@ -175,7 +177,7 @@
                      window.location.reload();
                  }, 3000);
              } catch (error) {
-                 alert(error.message || 'Import sa nepodaril.');
+                 window.workspaceNotice(error.message || 'Import sa nepodaril.');
              } finally {
                  this.loading = false;
              }
@@ -189,24 +191,23 @@
          style="position: fixed; top: 14px; right: 16px; z-index: 1500; background: #1f8d72; color: #e9fff8; border: 1px solid #38b898; border-radius: 6px; padding: 10px 14px; font-size: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.28);"
          x-text="noticeMessage"></div>
 
-    <template x-if="show">
-        <div style="position: fixed; inset: 0; z-index: 1300; background: rgba(0, 0, 0, 0.58); display: flex; align-items: center; justify-content: center;"
-             @click="close()"
-             @keydown.escape.window="close()">
-            <div style="width: min(860px, calc(100vw - 40px)); max-height: calc(100vh - 60px); background: #1e222d; border: 1px solid #323a50; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,0.45); display: flex; flex-direction: column;"
+    <div class="modal" @keydown.escape.stop.prevent="show = false" @click.self="show = false" tabindex="-1" role="dialog" aria-modal="true" aria-label="Import komponentu"
+         x-init="const modal = new bootstrap.Modal($el); $watch('show', value => { if(value) modal.show(); else modal.hide(); }); $el.addEventListener('shown.bs.modal', () => { if (!show) modal.hide(); }); $el.addEventListener('hidden.bs.modal', () => { show = false; returnFocus?.focus(); });">
+        <div class="modal-dialog modal-dialog-centered" style="max-width:860px;">
+            <div class="modal-content" style="width: min(860px, calc(100vw - 40px)); max-height: calc(100vh - 60px); background: #1e222d; border: 1px solid #323a50; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,0.45); display: flex; flex-direction: column;"
                  @click.stop>
                 <div style="padding: 12px 16px; border-bottom: 1px solid #2d3345; display: flex; justify-content: space-between; align-items: center;">
                     <h5 style="margin: 0; font-size: 14px; font-weight: 600; color: #3bc0c3;" x-text="@js($title)"></h5>
                     <button type="button"
-                            @click="close()"
+                            aria-label="Zavrieť" @click="close()"
                             style="background: transparent; border: 0; color: #b7c1dd; font-size: 16px; cursor: pointer;">x</button>
                 </div>
 
                 <div style="padding: 14px 16px; overflow: auto; flex: 1;">
                     <div style="display: grid; gap: 12px;">
                         <div>
-                            <label style="display: block; margin-bottom: 6px; font-size: 11px; color: #8a94ad; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;">Nazov komponentu</label>
-                            <input type="text"
+                            <label for="component-name" style="display: block; margin-bottom: 6px; font-size: 11px; color: #8a94ad; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;">{{ $componentSchema['fields'][0]['label'] }}</label>
+                            <input id="component-name" class="form-control" maxlength="{{ $componentSchema['fields'][0]['max'] }}" type="text"
                                    x-model="componentName"
                                    @input="syncSlug()"
                                    placeholder="Napr. Hero Banner"
@@ -214,24 +215,24 @@
                         </div>
 
                         <div>
-                            <label style="display: block; margin-bottom: 6px; font-size: 11px; color: #8a94ad; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;">Slug</label>
-                            <input type="text"
+                            <label for="component-slug" style="display: block; margin-bottom: 6px; font-size: 11px; color: #8a94ad; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;">Slug</label>
+                            <input id="component-slug" class="form-control" type="text"
                                    x-model="componentSlug"
                                    readonly
                                    style="width: 100%; background: #111520; border: 1px solid #323a50; color: #7fd7de; border-radius: 4px; padding: 8px 10px; font-size: 13px;" />
                         </div>
 
                         <div>
-                            <label style="display: block; margin-bottom: 6px; font-size: 11px; color: #8a94ad; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;">Cieľová cesta v config/ui/components</label>
-                            <input type="text"
+                            <label for="component-target" style="display: block; margin-bottom: 6px; font-size: 11px; color: #8a94ad; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;">Priečinok knižnice komponentov</label>
+                            <input id="component-target" class="form-control" type="text"
                                    x-model="targetPath"
                                    readonly
                                    style="width: 100%; background: #111520; border: 1px solid #323a50; color: #f7d46a; border-radius: 4px; padding: 8px 10px; font-size: 13px;" />
                         </div>
 
                         <div>
-                            <label style="display: block; margin-bottom: 6px; font-size: 11px; color: #8a94ad; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;" x-text="editorMode === 'json' ? 'JSON editor' : 'HTML editor'"></label>
-                            <textarea x-model="componentHtml"
+                            <label for="component-content" style="display: block; margin-bottom: 6px; font-size: 11px; color: #8a94ad; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;" x-text="editorMode === 'json' ? 'JSON editor' : 'HTML editor'"></label>
+                            <textarea id="component-content" class="form-control" x-model="componentHtml"
                                       style="width: 100%; height: 290px; background: #151922; border: 1px solid #323a50; color: #eef2ff; border-radius: 4px; padding: 10px; font-size: 12px; font-family: monospace; resize: vertical;"></textarea>
                         </div>
                     </div>
@@ -248,5 +249,5 @@
                 </div>
             </div>
         </div>
-    </template>
+    </div>
 </div>

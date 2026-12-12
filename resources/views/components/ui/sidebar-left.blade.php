@@ -1,30 +1,13 @@
 @props(['layout' => [], 'components' => [], 'savedTab' => 'native'])
 
 @php
-    $baseDir = '/data/d/4/d4f1af97-73d7-4842-9f8a-d4679c7e0428/pokerclub.sk/sub/war/config/ui';
-    $projectsFilePath = $baseDir . '/content/projects.json';
-    $layoutsFilePath = $baseDir . '/content/layouts.json';
-    
-    $projectsData = [];
-    if (file_exists($projectsFilePath)) {
-        $allData = json_decode(file_get_contents($projectsFilePath), true) ?: [];
-        
-        $userId = auth()->id();
-        $userKey = 'user_' . $userId;
-        
-        if ($userId && isset($allData[$userKey]) && is_array($allData[$userKey])) {
-            $projectsData = $allData[$userKey];
-        }
+    $state = app(\App\Services\UserUiState::class);
+    $projectsData = $state->read('projects');
+    $layoutsData = $state->read('layouts');
+    $listSchemas = [];
+    foreach (['projects', 'domains', 'pages', 'layouts'] as $type) {
+        $listSchemas[$type] = $state->schema($type);
     }
-
-    $layoutsData = [];
-    if (file_exists($layoutsFilePath)) {
-        $decodedLayouts = json_decode(file_get_contents($layoutsFilePath), true) ?: [];
-        if (is_array($decodedLayouts)) {
-            $layoutsData = $decodedLayouts;
-        }
-    }
-
     $projectsTreeState = [
         'selectedProject' => null,
         'selectedDomain' => null,
@@ -50,9 +33,10 @@
 
 {{-- Globálny JavaScript objekt mimo PHP bloku --}}
 <script>
-    window.sidebarProjectsData = {!! json_encode($projectsData) !!};
-    window.sidebarLayoutsData = {!! json_encode($layoutsData) !!};
-    window.sidebarProjectsTreeState = {!! json_encode($projectsTreeState) !!};
+    window.workspaceListSchemas = @js($listSchemas);
+    window.sidebarProjectsData = @js($projectsData);
+    window.sidebarLayoutsData = @js($layoutsData);
+    window.sidebarProjectsTreeState = @js($projectsTreeState);
 </script>
 
 <aside class="advanced-sidebar" :style="{ width: sidebarWidth + 'px' }" style="display: flex; flex-direction: column; height: 100%; overflow: hidden; background: #1e222d;">

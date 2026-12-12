@@ -1,11 +1,9 @@
 @props(['config', 'inputs' => []])
 
-<form hx-post="{{ $config['action'] }}" 
-      hx-target="{{ $config['target'] ?? '#form-container' }}" 
-      hx-swap="{{ $config['swap'] ?? 'innerHTML' }}"
-      hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'
-      hx-on::before-swap="if(event.detail.xhr.status === 204) event.preventDefault();"
-      hx-indicator="this">
+<form method="POST" action="{{ $config['action'] }}" novalidate>
+    @if (($config['method'] ?? 'POST') !== 'POST')
+        @method($config['method'])
+    @endif
     @csrf
     
     @foreach($inputs as $input)

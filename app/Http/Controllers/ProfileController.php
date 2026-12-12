@@ -8,8 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-
 
 class ProfileController extends Controller
 {
@@ -88,22 +88,32 @@ class ProfileController extends Controller
 
     public function saveTabs(Request $request)
     {
+        $request->validate([
+            'tabs' => ['required', 'array', 'list', 'min:1', 'max:100'],
+            'tabs.*.id' => ['required', 'string', 'max:160', 'distinct'],
+            'tabs.*.title' => ['required', 'string', 'max:255'],
+            'tabs.*.mode' => ['required', 'in:layout,page,profile,component'],
+            'tabs.*.route' => ['nullable', 'string', 'max:2048', 'regex:#^/(?!/)#'],
+            'activeTab' => ['required', 'string', 'max:160'],
+        ]);
+        $request->validate([
+            'activeTab' => [Rule::in(array_column($request->input('tabs'), 'id'))],
+        ]);
         DB::table('user_settings')->updateOrInsert(
             [
-                'user_id' => auth()->id(), 
-                'name' => 'open_canvas_tabs'
+                'user_id' => auth()->id(),
+                'name' => 'open_canvas_tabs',
             ],
             [
                 'value' => json_encode([
                     'tabs' => $request->input('tabs', []),
-                    'activeTab' => $request->input('activeTab', 'tab-1')
+                    'activeTab' => $request->input('activeTab', 'tab-1'),
                 ]),
                 'created_at' => now(),
-                'updated_at' => now()
+                'updated_at' => now(),
             ]
         );
 
         return response()->json(['status' => 'success']);
     }
-
 }

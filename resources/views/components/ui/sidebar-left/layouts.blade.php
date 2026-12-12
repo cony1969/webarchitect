@@ -1,8 +1,10 @@
+@php $listSchema = app(\App\Services\UserUiState::class)->schema('layouts'); @endphp
 @props(['layout' => []])
 
 <section class="sidebar-block block-middle" 
          :style="{ height: blockMiddleHeight + 'px' }" 
          x-data="{
+             ...window.workspaceListMethods('layouts'),
              layouts: window.sidebarLayoutsData || [],
              validationError: '',
 
@@ -32,6 +34,7 @@
                              return false;
                          }
 
+                         if (item.deleted_at) return true;
                          const key = item.name.toLowerCase();
                          if (seen.has(key)) {
                              return false;
@@ -43,12 +46,20 @@
              },
 
              triggerModal() {
+                 if (!window.workspaceListSchemas.layouts.actions.includes('create')) return;
+                 this.editingItem = null;
                  window.dispatchEvent(new CustomEvent('open-engine-modal', {
-                     detail: { title: 'Pridať nový layout', callback: 'layout-modal-submit' }
+                     detail: { title: 'Pridať nový layout', callback: 'layout-modal-submit', field: window.workspaceListSchemas.layouts.fields[0] }
                  }));
              },
 
              handleInflow(name) {
+                 if (this.editingItem) {
+                     this.editingItem.name = name;
+                     this.editingItem = null;
+                     this.saveToDb();
+                     return;
+                 }
                  this.validationError = '';
                  const layoutName = String(name || '').trim();
                  if (!layoutName) {
@@ -85,7 +96,7 @@
              saveToDb() {
                  this.layouts = this.normalizeLayouts(this.layouts);
 
-                 fetch('/api/ui/save-layouts', {
+                 window.workspaceFetch('/api/ui/save-layouts', {
                      method: 'POST',
                      headers: {
                          'Content-Type': 'application/json',
@@ -100,28 +111,24 @@
          @layout-modal-submit.window="handleInflow($event.detail.value)"
          style="display: flex; flex-direction: column; overflow: hidden; flex: none !important;"
 >
-    <x-ui.block-header :title="$layout['blocks']['block_2']['title'] ?? 'Layouts'" click="triggerModal()" />
+    <x-ui.block-header :title="$listSchema['title']" click="triggerModal()" />
+    <div class="d-flex justify-content-end p-2">
+        <input type="search" class="form-control form-control-sm" aria-label="Vyhľadať položku" placeholder="Hľadať" x-model="search" style="max-width:180px">
+    </div>
     <div class="block-content" style="padding: 0 15px; flex: 1; overflow-y: auto; color: #fff;">
         <template x-if="validationError !== ''">
             <div style="margin: 8px 0 10px 0; padding: 6px 8px; border: 1px solid #ef4444; background: rgba(239, 68, 68, 0.12); color: #fecaca; border-radius: 4px; font-size: 12px;"
                  x-text="validationError"></div>
         </template>
 
-        <template x-for="layoutItem in layouts" :key="layoutItem.id">
+        <template x-for="layoutItem in visibleItems(layouts)" :key="layoutItem.id">
             <div style="margin-bottom: 6px;">
                 <div style="display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: #2a2e3d; border-radius: 3px; font-size: 12px; color: #fff; cursor: pointer;"
-                     @click="openLayout(layoutItem)">
+                     role="button" tabindex="0" @keydown.enter.self="openLayout(layoutItem)" @keydown.space.prevent.self="openLayout(layoutItem)" @click="openLayout(layoutItem)">
                     <span>📐</span>
+                    <button type="button" class="btn btn-sm p-0 text-info" aria-label="Upraviť položku" @click.stop="editItem(layoutItem, 'layouts')">✎</button>
                     <span x-text="layoutItem.name"></span>
-                    <span title="Zmazat"
-                          aria-label="Zmazat"
-                          style="display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; opacity: 0.9; margin-left: auto; pointer-events: none; color: #ef4444;">
-                        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                            <path d="M2.5 4H13.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                            <path d="M6 2.8H10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-                            <path d="M4 4.5L4.6 13H11.4L12 4.5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
+                    <button type="button" class="btn btn-sm p-0 text-danger ms-auto" aria-label="Odstrániť položku" @click.stop="deleteItem(layoutItem)">✕</button>
                 </div>
             </div>
         </template>
