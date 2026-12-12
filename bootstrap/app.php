@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(\App\Http\Middleware\SecurityHeaders::class);
         // Document text, attributes and empty CSS/JS strings must round-trip unchanged.
         $cmsDocument = fn (Request $request) => $request->is('api/cms/*', 'ui/components/import-html');
         $middleware->trimStrings(except: [$cmsDocument]);

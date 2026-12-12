@@ -68,9 +68,11 @@
 
     <x-ui.styles />
     <x-ui.theme />
+    <x-account-form-assets />
     <link rel="stylesheet" href="{{ asset('css/project-editor.css') }}?v=20261029-starters3">
     <link rel="stylesheet" href="{{ asset('css/page-builder.css') }}?v=20261114-sidebar1">
     <x-cookies.assets />
+<script defer src="{{ asset('js/filter-navigation.js') }}?v={{ filemtime(public_path('js/filter-navigation.js')) }}"></script>
 </head>
 <body>
     <div class="wa-project-message is-error m-2" role="alert" x-data="{ message: '' }" @wa-session-tabs-status.window="message = $event.detail.message" x-show="message" x-cloak>
@@ -79,42 +81,13 @@
 
     {{-- Globálna príprava dát pre asynchrónny Blade / HTMX komponent profilu --}}
     @if(auth()->check())
-        <div id="html-profile-tab-template" style="display: none;">
+        <template id="html-profile-tab-template">
             <div style="background: var(--wa-surface-base); padding: 30px; border-radius: 8px; border: 1px solid var(--wa-border); max-width: 500px; width: 100%; box-sizing: border-box; margin: 20px auto; font-family: 'Figtree', sans-serif;">
-                <div style="text-align: center; margin-bottom: 25px;">
-                    <h2 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700;">Nastavenia profilu</h2>
-                    <p style="color: #7885a0; margin: 5px 0 0 0; font-size: 13px;">Aktualizuj svoje osobné údaje v CMS</p>
-                </div>
-
-                <div id="profile-form-container">
-                    <form hx-post="{{ route('profile.update') }}" 
-                          hx-target="#profile-form-container" 
-                          hx-swap="innerHTML"
-                          hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'>
-                        @csrf
-
-                        <!-- Meno -->
-                        <div style="margin-bottom: 18px;">
-                            <label style="color: #a4b1cd; font-size: 13px; margin-bottom: 6px; display: block; font-weight: 500;">Meno / Prezývka</label>
-                            <input type="text" name="name" value="{{ auth()->user()->name }}" required style="width: 100%; padding: 11px; background: var(--wa-surface-deep); border: 1px solid var(--wa-border); border-radius: 6px; color: #ffffff; font-size: 14px; box-sizing: border-box; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='var(--wa-border)'" />
-                        </div>
-
-                        <!-- Email -->
-                        <div style="margin-bottom: 22px;">
-                            <label style="color: #a4b1cd; font-size: 13px; margin-bottom: 6px; display: block; font-weight: 500;">E-mailová adresa</label>
-                            <input type="email" name="email" value="{{ auth()->user()->email }}" required style="width: 100%; padding: 11px; background: var(--wa-surface-deep); border: 1px solid var(--wa-border); border-radius: 6px; color: #ffffff; font-size: 14px; box-sizing: border-box; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#3b82f6'" onblur="this.style.borderColor='var(--wa-border)'" />
-                        </div>
-
-                        <button type="submit" style="width: 100%; padding: 13px; background-color: #3b82f6; color: #ffffff; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='#2563eb'" onmouseout="this.style.backgroundColor='#3b82f6'">
-                            Uložiť zmeny
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Obnovenie predvolených sekcií v tomto prehliadači -->
+                <x-form-header title="Nastavenia profilu" subtitle="Aktualizuj svoje osobné údaje v CMS" />
+                <x-profile-form :user="auth()->user()" />
                 <x-ui.sidebar-reset />
             </div>
-        </div>
+        </template>
     @endif
 
     <x-dynamic-component :component="'layouts.themes.' . ($uiApp['layout'] ?? 'sidebar')">

@@ -23,6 +23,7 @@
     </style>
     <x-ui.theme />
     <x-cookies.assets />
+<script defer src="{{ asset('js/filter-navigation.js') }}?v={{ filemtime(public_path('js/filter-navigation.js')) }}"></script>
 </head>
 <body class="wa-cookie-shell">
 

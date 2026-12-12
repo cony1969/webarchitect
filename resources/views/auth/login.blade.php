@@ -34,7 +34,7 @@
             
             <x-form-header title="Web Architect" subtitle="Prihlásenie do CMS systému" />
 
-            <div id="login-form-container" style="width: 100%;">
+            <div id="login-form-container" data-wa-form-container style="width: 100%;">
                 @if (session('status'))
                     <div style="color: #3b82f6; font-size: 14px; margin-bottom: 16px;">
                         {{ session('status') }}
@@ -46,8 +46,8 @@
 
                     <!-- Prvky pod vygenerovanými inputmi zostávajú v slote -->
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-                        <label for="remember_me" style="display: flex; align-items: center; color: #7885a0; font-size: 13px; cursor: pointer; user-select: none;">
-                            <input id="remember_me" type="checkbox" name="remember" style="margin-right: 8px; cursor: pointer; accent-color: #3b82f6;">
+                        <label for="remember_me" class="form-check" style="display: flex; align-items: center; color: #7885a0; font-size: 13px; cursor: pointer; user-select: none;">
+                            <input id="remember_me" class="form-check-input" type="checkbox" name="remember" @checked(old('remember'))>
                             <span>Zapamätať si ma</span>
                         </label>
 

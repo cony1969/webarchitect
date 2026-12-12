@@ -40,17 +40,17 @@
      @project-document-loaded.window="projectLoaded($event.detail)"
      @keydown.window="saveShortcut($event)">
     <div x-show="tabSaveError" class="wa-project-message is-error m-2" role="alert"><span x-text="tabSaveError"></span> <button type="button" @click="persistTabs()">Skúsiť znova</button></div>
-    <div class="canvas-tabs-bar" role="tablist" aria-label="Otvorené editory">
+    <div class="canvas-tabs-bar" data-filter-section aria-keyshortcuts="Meta+Shift+E" role="tablist" aria-label="Otvorené editory">
         <template x-for="tab in tabs" :key="tab.id">
             <div class="wa-canvas-tab" role="presentation" :data-tab-id="tab.id" @click="setActiveTab(tab.id)" :class="{ 'is-active': activeTab === tab.id }">
-                <button type="button" class="wa-canvas-close" :aria-label="'Zavrieť kartu ' + tab.title" @click.stop="closeTab(tab.id, $event)" :disabled="!!saving(tab.id)">×</button>
+                <button type="button" class="wa-canvas-close" data-filter-navigation-skip :aria-label="'Zavrieť kartu ' + tab.title" @click.stop="closeTab(tab.id, $event)" :disabled="!!saving(tab.id)">×</button>
                 <button type="button" class="wa-canvas-label" role="tab" :aria-selected="activeTab === tab.id" :aria-controls="'canvas-' + tab.id" :tabindex="activeTab === tab.id ? 0 : -1" :aria-label="tab.title + (dirty(tab.id) ? ', neuložené zmeny' : '')" @keydown.left.prevent="stepTab(tab.id, -1)" @keydown.right.prevent="stepTab(tab.id, 1)">
                     <span aria-hidden="true" x-text="({project:'📁',domain:'🌐',import:'📥',layout:'📐',component:'🧩',profile:'👤'})[tab.mode] || '📄'"></span>
                     <span x-text="tab.title + (dirty(tab.id) ? ' •' : '')"></span>
                 </button>
             </div>
         </template>
-        <button type="button" class="wa-canvas-add" aria-label="Nová pracovná plocha" @click="addTab('Nová plocha', 'page')">+</button>
+        <button type="button" class="wa-canvas-add" data-filter-navigation-skip aria-label="Nová pracovná plocha" @click="addTab('Nová plocha', 'page')">+</button>
     </div>
 
     <!-- 2. PLÁTNO (CANVAS) -->
@@ -93,11 +93,11 @@
                 </template>
 
                 <template x-if="tab.mode === 'profile'">
-                    <div x-html="document.getElementById('html-profile-tab-template')?.innerHTML" style="width: 100%;"></div>
+                    <div x-html="document.getElementById('html-profile-tab-template')?.innerHTML" x-init="$nextTick(() => window.htmx?.process($el))" style="width: 100%;"></div>
                 </template>
 
                 <template x-if="tab.mode !== 'profile' && !(['project', 'domain', 'import', 'component', 'layout'].includes(tab.mode) || (tab.mode === 'page' && tab.pageId)) && tab.route">
-                    <iframe :src="tab.route" 
+                    <iframe :src="tab.route" sandbox="" referrerpolicy="no-referrer" title="Náhľad stránky" data-wa-legacy-preview
                             style="width: 100%; height: calc(100vh - 250px); border: none; background: transparent; border-radius: 4px;">
                     </iframe>
                 </template>

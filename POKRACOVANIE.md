@@ -446,3 +446,9 @@ Na priamy pokyn používateľa je web prepnutý z PHP-FPM 8.4.27 na nainštalova
 Pred prepnutím prešiel test konfigurácie PHP-FPM, platformové požiadavky aktuálnych produkčných Composer závislostí a všetkých 120 PHP testov v izolovanej testovacej aplikácii/databáze pod PHP 8.5.12 (1197 assertions). Po prepnutí prešli autentifikované HTTPS kontroly dashboardu, priameho odkazu na stránku a API editora (HTTP 200). Composer balíky ani aplikačné dáta sa kvôli prepnutiu nemenili. Nainštalovaný starší nástroj Composer pri kontrole vypísal upozornenia na zastarané konštrukcie vo vlastnom PHAR; platformové požiadavky aplikácie splnil.
 
 Záloha pôvodnej jednotky a poolu je mimo webrootu v `/home/cony/.local/state/wa-php8512-20261102` (prístup iba root). Návrat na pôvodný runtime: odstrániť výhradne nový override `90-php-version.conf`, vykonať `systemctl daemon-reload` a `systemctl restart wa-project-php`; pôvodná jednotka stále odkazuje na PHP 8.4.27.
+
+## Audit webu — 4. 11. 2026, úloha 1556, rozpracované
+
+Rozsah, opravy, skutočné výsledky kontrol a zostávajúce nálezy sú v `docs/audit-1556.md`. Prešlo 188 PHP testov (1532 assertions), 82 JavaScript testov a HTTPS kontroly. Opravené sú bezpečný POST fallback formulárov, profil/PATCH a HTMX návraty, izolácia staršieho URL náhľadu, bcrypt limity, validácia rozmerov a ochranné hlavičky. Produkčné údaje zostali nezmenené.
+
+Úloha **nie je dokončená**: chýba dostupné Safari na požadované overenie, produkčná pošta je iba `log` s ukážkovým odosielateľom a zostávajú mobilné panely a staršie systémové dialógy. Testovací bootstrap vyžaduje samostatný `.env.testing`; úspešné testy spúšťať v existujúcej izolovanej aplikácii. Pracovný strom nebol commitnutý ani pushnutý; pôvodná nesúvisiaca zmena `composer.lock` je zachovaná.

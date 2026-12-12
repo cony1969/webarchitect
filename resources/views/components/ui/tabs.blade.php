@@ -25,14 +25,14 @@
     >
 @endif
 
-<ul @if($accessiblePrefix) role="tablist" aria-label="Záložky vlastností" @endif class="nav" style="border-bottom: 2px solid var(--wa-border-strong); margin-bottom: {{ $scrollable ? '0' : '15px' }}; display: flex; flex-wrap: {{ $scrollable ? 'nowrap' : 'wrap' }}; padding-left: 0; list-style: none; width: {{ $scrollable ? 'max-content' : '100%' }}; min-width: {{ $scrollable ? '100%' : '0' }}; gap: 5px;">
+<ul data-filter-section aria-keyshortcuts="Meta+Shift+E" @if($accessiblePrefix) role="tablist" aria-label="Záložky vlastností" @endif class="nav" style="border-bottom: 2px solid var(--wa-border-strong); margin-bottom: {{ $scrollable ? '0' : '15px' }}; display: flex; flex-wrap: {{ $scrollable ? 'nowrap' : 'wrap' }}; padding-left: 0; list-style: none; width: {{ $scrollable ? 'max-content' : '100%' }}; min-width: {{ $scrollable ? '100%' : '0' }}; gap: 5px;">
     @foreach($tabs as $tab)
         @php
             $tabId = $tab['id'] ?? '';
             $tabTitle = $tab['title'] ?? $tabId;
         @endphp
         <li class="nav-item" style="{{ $itemMinWidth ? 'flex: 0 0 auto; min-width: ' . $itemMinWidth . ';' : 'flex: 1;' }} text-align: center; margin-bottom: -2px;">
-            <button class="nav-link"
+            <button class="nav-link" data-filter-tab :data-filter-active="{{ $activeVar }} === '{{ $tabId }}'"
                     type="button"
                     @if($accessiblePrefix)
                     id="{{ $accessiblePrefix }}-tab-{{ $tabId }}" role="tab" aria-controls="{{ $accessiblePrefix }}-{{ $tabId }}"

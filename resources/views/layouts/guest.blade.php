@@ -12,6 +12,7 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         <x-ui.theme />
+        <x-account-form-assets />
         <x-cookies.assets />
 </head>
     <body class="wa-cookie-shell font-sans text-gray-900 antialiased">

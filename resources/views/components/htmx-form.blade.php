@@ -1,12 +1,19 @@
 @props(['config', 'inputs' => []])
 
-<form hx-post="{{ $config['action'] }}" 
-      hx-target="{{ $config['target'] ?? '#form-container' }}" 
-      hx-swap="{{ $config['swap'] ?? 'innerHTML' }}"
+<form method="POST" action="{{ $config['action'] }}" novalidate
+      class="wa-account-form" data-wa-account-form
+      hx-post="{{ $config['action'] }}"
+      hx-target="closest [data-wa-form-container]"
+      hx-select="[data-wa-form-container]"
+      hx-swap="outerHTML"
       hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'
       hx-on::before-swap="if(event.detail.xhr.status === 204) event.preventDefault();"
       hx-indicator="this">
     @csrf
+    @if (strtoupper($config['method'] ?? 'POST') !== 'POST')
+        @method($config['method'])
+    @endif
+    <div class="alert alert-danger wa-form-feedback" role="alert" data-wa-form-feedback hidden></div>
     
     @foreach($inputs as $input)
         <x-input-group 

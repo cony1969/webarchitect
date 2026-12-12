@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Web Architect – vizuálny CMS na tvorbu stránok z opakovane použiteľných komponentov a layoutov.">
     <title>{{ config('app.name', 'Web Architect') }} - Engine</title>
     <x-ui.favicon />
     
@@ -19,6 +20,8 @@
         }
         .navbar {
             display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
             justify-content: space-between;
             align-items: center;
             padding: 20px 40px;
@@ -38,6 +41,7 @@
             justify-content: center;
             padding: 60px 20px;
             max-width: 1200px;
+            width: 100%;
             margin: 0 auto;
             box-sizing: border-box;
         }
@@ -64,7 +68,7 @@
         }
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
             gap: 25px;
             width: 100%;
             margin-bottom: 40px;
@@ -94,6 +98,7 @@
         }
         .btn-group {
             display: flex;
+            flex-wrap: wrap;
             gap: 15px;
             justify-content: center;
         }
@@ -131,6 +136,10 @@
             border-top: 1px solid var(--wa-surface-base);
             background: var(--wa-surface-deep);
         }
+        @media (max-width: 600px) {
+            .navbar { padding: 16px; }
+            .hero h1 { font-size: 32px; }
+        }
     </style>
     <x-ui.theme />
     <x-cookies.assets />
@@ -161,7 +170,6 @@
                     <a href="{{ url('/dashboard') }}" class="btn btn-primary">Otvoriť Workspace</a>
                 @else
                     <a href="{{ route('login') }}" class="btn btn-primary">Začať budovať</a>
-                    <a href="https://github.com" target="_blank" class="btn btn-secondary">Dokumentácia</a>
                 @endauth
             </div>
         </section>

@@ -1,0 +1,31 @@
+.wa-account-form .form-check-input {
+    appearance: none;
+    width: 1em;
+    height: 1em;
+    margin: 0 8px 0 0;
+    flex: 0 0 1em;
+    cursor: pointer;
+    border: 1px solid var(--wa-border-strong);
+    border-radius: .25em;
+    background-color: var(--wa-surface-deep);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+.wa-account-form .form-check-input:checked {
+    background-color: #3b82f6;
+    border-color: #3b82f6;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+.wa-account-form :focus-visible {
+    outline: 2px solid #3bc0c3 !important;
+    outline-offset: 3px;
+}
+.wa-form-feedback {
+    padding: 12px;
+    margin-bottom: 16px;
+    border: 1px solid #ff4d4d;
+    border-radius: 6px;
+    color: #ffb4b4;
+}
+.wa-account-form [hidden] { display: none !important; }

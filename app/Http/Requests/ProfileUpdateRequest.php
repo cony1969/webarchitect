@@ -9,6 +9,8 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    protected $redirectRoute = 'profile.edit';
+
     /**
      * Get the validation rules that apply to the request.
      *

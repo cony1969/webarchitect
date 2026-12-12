@@ -1,42 +1,11 @@
-@php
-    // Načítanie všetkých nastavení používateľa z tabuľky user_settings
-    $userSettings = \DB::table('user_settings')
-        ->where('user_id', auth()->id())
-        ->pluck('value', 'name')
-        ->toArray();
-
-    $profileConfig = [
-        'action' => route('profile.update'),
-        'target' => '#profile-form-container',
-        'swap' => 'innerHTML'
-    ];
-
-    $profileInputs = [
-        [
-            'id' => 'profile_name',
-            'name' => 'name',
-            'type' => 'text',
-            'label' => 'Meno / Prezývka',
-            'value' => auth()->user()->name,
-            'required' => true,
-        ],
-        [
-            'id' => 'profile_email',
-            'name' => 'email',
-            'type' => 'email',
-            'label' => 'E-mailová adresa',
-            'value' => auth()->user()->email,
-            'required' => true,
-        ]
-    ];
-@endphp
-
 <!-- Použijeme čisté HTML namiesto x-guest-layout -->
 <!DOCTYPE html>
 <html lang="sk">
 <head>
     <x-ui.favicon />
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nastavenia profilu – Web Architect</title>
     <!-- Načítanie rovnakého CSS (napr. Tailwind/Bootstrap), aké používa celá aplikácia -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="{{ asset('assets/libs/htmx/htmx-1.9.2.min.js') }}"></script>
@@ -45,6 +14,7 @@
         body { margin: 0; padding: 0; background: transparent !important; }
     </style>
     <x-ui.theme />
+    <x-account-form-assets />
     <x-cookies.assets />
 </head>
 <body>
@@ -53,25 +23,9 @@
             
             <x-form-header title="Nastavenia profilu" subtitle="Aktualizuj svoje osobné údaje v CMS" />
 
-            <div id="profile-form-container" style="width: 100%;">
-                @if (session('status') === 'profile-updated')
-                    <div style="color: #10b981; font-size: 14px; margin-bottom: 16px; font-weight: 500;">
-                        Zmeny boli úspešne uložené.
-                    </div>
-                @endif
-                @if (session('status') === 'layout-reset')
-                    <div style="color: #10b981; font-size: 14px; margin-bottom: 16px; font-weight: 500;">
-                        Rozloženie panelov bolo obnovené na predvolené hodnoty.
-                    </div>
-                @endif
-                <x-htmx-form :config="$profileConfig" :inputs="$profileInputs">
-                    <div style="margin-top: 25px;">
-                        <x-form-button>Uložiť zmeny</x-form-button>
-                    </div>
-                </x-htmx-form>
-
-                <x-ui.sidebar-reset />
-            </div>
+            <x-profile-form :user="auth()->user()" />
+            <x-ui.sidebar-reset />
+            <x-form-link :href="route('dashboard')" center muted>Späť na pracovnú plochu</x-form-link>
         </div>
     </div>
     <x-cookies.footer />

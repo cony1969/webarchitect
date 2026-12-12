@@ -101,6 +101,13 @@ class ProfileController extends Controller
         $request->validate([
             'tabs' => ['present', 'array', 'max:50'],
             'tabs.*' => ['array'], 'tabs.*.id' => ['required', 'string', 'max:180'],
+            'tabs.*.route' => ['nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
+                if (! is_string($value)) return;
+                $scheme = strtolower(parse_url($value, PHP_URL_SCHEME) ?: '');
+                if (! \App\Services\Cms\StaticPage::safeUrl($value) || ! in_array($scheme, ['', 'http', 'https'], true)) {
+                    $fail('Adresa náhľadu musí byť relatívna cesta alebo HTTP(S) adresa.');
+                }
+            }],
             'activeTab' => ['required', 'string', 'max:180'], 'user_id' => ['prohibited'],
         ]);
         abort_if(strlen($request->getContent()) > 524288, 422);

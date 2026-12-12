@@ -88,19 +88,27 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::post('/sidebar/resize', function (Request $request) {
+        $data = $request->validate([
+            'width' => ['sometimes', 'nullable', 'integer', 'between:0,10000'],
+            'top_height' => ['sometimes', 'nullable', 'integer', 'between:0,10000'],
+            'middle_height' => ['sometimes', 'nullable', 'integer', 'between:0,10000'],
+            'right_width' => ['sometimes', 'nullable', 'integer', 'between:0,10000'],
+            'right_top_height' => ['sometimes', 'nullable', 'integer', 'between:0,10000'],
+            'user_id' => ['prohibited'],
+        ]);
         $map = [
-            'sidebar_width' => $request->json('width'),
-            'block_top_height' => $request->json('top_height'),
-            'block_middle_height' => $request->json('middle_height'),
-            'sidebar_right_width' => $request->json('right_width'),
-            'block_right_top_height' => $request->json('right_top_height'),
+            'sidebar_width' => $data['width'] ?? null,
+            'block_top_height' => $data['top_height'] ?? null,
+            'block_middle_height' => $data['middle_height'] ?? null,
+            'sidebar_right_width' => $data['right_width'] ?? null,
+            'block_right_top_height' => $data['right_top_height'] ?? null,
         ];
 
         $sessionUpdates = [];
         foreach ($map as $key => $value) {
             if ($value !== null) {
-                $sessionUpdates[$key] = $value;
-                UserSetting::set($key, $value);
+                $sessionUpdates[$key] = (int) $value;
+                UserSetting::set($key, (int) $value);
             }
         }
 
