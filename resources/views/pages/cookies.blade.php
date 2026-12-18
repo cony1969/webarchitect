@@ -20,6 +20,7 @@
         <p>Cony Group s.r.o., IČO: 53667247, Žižkova 6, 040 01 Košice, Slovensko.<br>
             Otázky o súkromí: <a href="mailto:conygroup@conygroup.eu">conygroup@conygroup.eu</a>.</p>
 
+        <p>Helpdesk: <a href="tel:+421556986065">055 698 60 65</a>.</p>
         <h2>Čo používame</h2>
         <p>Používame iba technológie potrebné na bezpečné prihlásenie, ochranu formulárov a nastavenia pracovnej plochy, ktoré používate. Nevyhnutné uloženie a čítanie týchto údajov nevyžaduje súhlas podľa § 109 ods. 8 zákona č. 452/2021 Z. z. Súvisiace osobné údaje spracúvame na zabezpečenie funkčnosti a bezpečnosti aplikácie na základe oprávneného záujmu podľa čl. 6 ods. 1 písm. f) GDPR.</p>
         <p>V rozhraní aplikácie nepoužívame analytické ani reklamné nástroje, vložené mapy alebo videá. Písma Figtree a Font Awesome, skripty a štýly načítavame z vlastného servera. Odkazy na externé weby sa otvoria až po vašom kliknutí. Vlastné obrázky alebo ďalšie zdroje v náhľade vami vytváranej stránky môžu vytvoriť požiadavku na adresu, ktorú ste do nej vložili; nejde o analytickú službu tejto aplikácie.</p>
