@@ -19,6 +19,7 @@
         <h2>{{ __('cookies.controller', [], $cookieLocale) }}</h2>
         <p>{{ config('privacy.controller') }}, {{ __('cookies.company_id', [], $cookieLocale) }}: {{ config('privacy.company_id') }}<br>{{ config('privacy.address') }}<br>
             {{ __('cookies.contact', [], $cookieLocale) }} <a href="mailto:{{ config('privacy.email') }}">{{ config('privacy.email') }}</a>.</p>
+        <p>Helpdesk: <a href="tel:+421556986065">055 698 60 65</a>.</p>
         <h2>{{ __('cookies.necessary', [], $cookieLocale) }}</h2>
         <p>{{ __('cookies.necessary_description', [], $cookieLocale) }}</p>
         <p>{{ __('cookies.basis', [], $cookieLocale) }}</p>
